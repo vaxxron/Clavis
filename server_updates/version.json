@@ -1,0 +1,9 @@
+{
+  "version": "1.2.0",
+  "build_number": 1,
+  "release_date": "2026-12-19T05:05:00Z",
+  "download_url": "https://github.com/vaxxron/Clavis/releases/download/v1.2.0/ClavisSetup_v1.2.0.exe",
+  "changelog": "Плановое обновление безопасности и стабильности: усилена защита локального хранилища, SSH/SFTP, туннелей, встроенного браузера aaPanel, механизма автообновления и Windows-клиента.",
+  "force_update": false,
+  "sha256": "0a424d9836ec14c2db74914a5df8ca880943402a62adfe14884bdc39d4bfdf30"
+}
