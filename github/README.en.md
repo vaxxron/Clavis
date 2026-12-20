@@ -1,91 +1,57 @@
 <p align="right">
-  <sub><a href="../README.md">Русский</a> · English</sub>
+  <sub><a href="../README.md">Русский</a> &nbsp;·&nbsp; English</sub>
 </p>
 
 <div align="center">
-  <br />
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo_full.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/logo_full_dark.svg" />
-    <img width="210" alt="Clavis" src="assets/logo_full.svg" />
-  </picture>
-
-  <br /><br />
-
   <p>
-    <strong>Your servers. Your keys. Your control.</strong><br />
-    A local-first SSH client for Windows: terminal, SFTP, keys, and tunnels in one window.
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/logo_full.svg">
+      <img src="assets/logo_full_dark.svg" alt="Clavis" width="184">
+    </picture>
   </p>
 
   <p>
-    <a href="https://github.com/vaxxron/Clavis/releases/latest"><strong>Download v1.1.0 Beta</strong></a>
-    &nbsp;·&nbsp;
-    <a href="#features">Features</a>
-    &nbsp;·&nbsp;
-    <a href="#security">Security</a>
-    &nbsp;·&nbsp;
-    <a href="#installation">Install</a>
-    &nbsp;·&nbsp;
-    <a href="https://github.com/vaxxron/Clavis/issues">Issues</a>
+    <strong>Your servers. Your keys.</strong><br>
+    A local-first SSH client for Windows.
   </p>
 
-  <br />
+  <p>
+    <a href="https://github.com/vaxxron/Clavis/releases/latest"><img src="assets/download-en.svg" alt="Download for Windows" width="228" height="44"></a><br>
+    <sub>Windows 10 / 11 &nbsp;·&nbsp; x64 &nbsp;·&nbsp; EXE and ZIP</sub>
+  </p>
 
-  <img width="100%" alt="Clavis interface" src="assets/3dinterface.png" />
+  <img src="assets/3dinterface.png" alt="Clavis home screen with recent servers and the New connection button" width="88%">
 </div>
 
-<br />
+Use **Clavis** to open SSH sessions in tabs, transfer files and manage tunnels. Your keys and connection settings stay on your computer. No account required.
 
-**Clavis** is a lightweight **local-first** SSH client. Your hosts, passwords, and keys stay encrypted on your own machine — no cloud sync, accounts, or telemetry.
+<details>
+<summary><strong>Installation and first connection</strong></summary>
 
-<br />
+Open the [latest release](https://github.com/vaxxron/Clavis/releases/latest) and choose a file under **Assets**.
 
-## Features
+- **Installer** — run the `.exe` file and follow the prompts.
+- **Portable** — extract the entire archive ending in `_portable.zip` and run `clavis.exe` from that folder.
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>60 FPS Terminal</strong><br />
-      <sub>Tabs, 256 colors, and throttled buffering so heavy logs never freeze the UI.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <strong>SFTP File Manager</strong><br />
-      <sub>Background transfers without blocking the shell, previews, and instant cancellation.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Tunnels &amp; OpenSSH</strong><br />
-      <sub>One-click port forwarding and auto-discovery of hosts and keys from <code>~/.ssh/</code>.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <strong>aaPanel Integration</strong><br />
-      <sub>Access your web panel over an automatic local SSH tunnel without exposing ports.</sub>
-    </td>
-  </tr>
-</table>
+After setup, press <kbd>Ctrl</kbd> + <kbd>N</kbd> to add a server.
 
-<br />
+</details>
 
-## Security
+<details>
+<summary><strong>Data protection</strong></summary>
 
-* **Local Vault:** `Argon2id` + `AES-256-GCM` with AAD integrity verification.
-* **MITM Protection:** `known_hosts` fingerprint verification on connect.
-* **Offline-first:** zero trackers, analytics, or external cloud dependencies.
+Clavis uses Argon2id and AES-256-GCM to protect your vault when you set a master password. On first connection, confirm the server’s host key fingerprint with its administrator. Clavis remembers the fingerprint and warns you if the key changes.
 
-<br />
-
-## Installation
-
-For **Windows 10 / 11 (x64)**:
-
-1. Open [GitHub Releases](https://github.com/vaxxron/Clavis/releases/latest) and download `ClavisSetup_Beta_v1.1.0.exe`.
-2. Run the installer — no extra dependencies required.
-
-Found a bug or have an idea? Open an [Issue](https://github.com/vaxxron/Clavis/issues).
+</details>
 
 ---
 
-<div align="center">
-  <sub>Windows 10 / 11 (x64) · v1.1.0 Beta · <a href="https://github.com/vaxxron/Clavis">vaxxron/Clavis</a></sub>
-</div>
+<p align="center">
+  <sub>
+    <a href="https://github.com/vaxxron/Clavis/releases">Releases</a>
+    &nbsp; · &nbsp;
+    <a href="https://github.com/vaxxron/Clavis/issues/new?template=bug_report.yml">Report a bug</a>
+    &nbsp; · &nbsp;
+    <a href="https://github.com/vaxxron/Clavis/issues/new?template=feature_request.yml">Feature requests</a>
+  </sub>
+</p>
