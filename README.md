@@ -1,91 +1,57 @@
 <p align="right">
-  <sub>Русский · <a href="github/README.en.md">English</a></sub>
+  <sub>Русский &nbsp;·&nbsp; <a href="github/README.en.md">English</a></sub>
 </p>
 
 <div align="center">
-  <br />
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="github/assets/logo_full.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="github/assets/logo_full_dark.svg" />
-    <img width="210" alt="Clavis" src="github/assets/logo_full.svg" />
-  </picture>
-
-  <br /><br />
-
   <p>
-    <strong>Ваши серверы. Ваши ключи. Ваш контроль.</strong><br />
-    Локальный SSH-клиент для Windows: терминал, SFTP, ключи и туннели в одном окне.
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="github/assets/logo_full.svg">
+      <img src="github/assets/logo_full_dark.svg" alt="Clavis" width="184">
+    </picture>
   </p>
 
   <p>
-    <a href="https://github.com/vaxxron/Clavis/releases/latest"><strong>Скачать v1.1.0 Beta</strong></a>
-    &nbsp;·&nbsp;
-    <a href="#возможности">Возможности</a>
-    &nbsp;·&nbsp;
-    <a href="#безопасность">Безопасность</a>
-    &nbsp;·&nbsp;
-    <a href="#установка">Установка</a>
-    &nbsp;·&nbsp;
-    <a href="https://github.com/vaxxron/Clavis/issues">Issues</a>
+    <strong>Ваши серверы. Ваши ключи.</strong><br>
+    Локальный SSH-клиент для Windows.
   </p>
 
-  <br />
+  <p>
+    <a href="https://github.com/vaxxron/Clavis/releases/latest"><img src="github/assets/download-ru.svg" alt="Скачать для Windows" width="222" height="44"></a><br>
+    <sub>Windows 10 / 11 &nbsp;·&nbsp; x64 &nbsp;·&nbsp; EXE и ZIP</sub>
+  </p>
 
-  <img width="100%" alt="Интерфейс Clavis" src="github/assets/3dinterface.png" />
+  <img src="github/assets/3dinterface.png" alt="Главное окно Clavis со списком серверов и кнопкой нового подключения" width="88%">
 </div>
 
-<br />
+В **Clavis** можно открыть несколько SSH-сессий во вкладках, передавать файлы и управлять туннелями. Ключи и настройки хранятся на вашем компьютере. Регистрация не нужна.
 
-**Clavis** — лёгкий клиент для работы с серверами по SSH с философией **local-first**. Хосты, пароли и ключи шифруются и хранятся только на вашем ПК — без облака, аккаунтов и телеметрии.
+<details>
+<summary><strong>Установка и первый запуск</strong></summary>
 
-<br />
+Откройте [последний релиз](https://github.com/vaxxron/Clavis/releases/latest) и выберите файл в разделе **Assets**.
 
-## Возможности
+- **Установщик** — запустите файл `.exe` и следуйте инструкциям.
+- **Без установки** — полностью распакуйте архив с окончанием `_portable.zip` и запустите `clavis.exe` из этой папки.
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Быстрый терминал (60 FPS)</strong><br />
-      <sub>Вкладки, 256 цветов и буферизация вывода без фризов на больших логах.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <strong>SFTP-проводник</strong><br />
-      <sub>Фоновая передача файлов без блокировки терминала, предпросмотр и мгновенная отмена.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Туннели и OpenSSH</strong><br />
-      <sub>Проброс портов в один клик и автоимпорт хостов и ключей из <code>~/.ssh/</code>.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <strong>Интеграция с aaPanel</strong><br />
-      <sub>Открытие веб-панели через локальный SSH-туннель без открытия порта наружу.</sub>
-    </td>
-  </tr>
-</table>
+После первоначальной настройки нажмите <kbd>Ctrl</kbd> + <kbd>N</kbd>, чтобы добавить сервер.
 
-<br />
+</details>
 
-## Безопасность
+<details>
+<summary><strong>Защита данных</strong></summary>
 
-* **Локальный Vault:** `Argon2id` + `AES-256-GCM` с проверкой целостности (AAD).
-* **Защита от MITM:** проверка отпечатков серверов (`known_hosts`) при подключении.
-* **Полная автономность:** работает офлайн, без трекеров и скрытой аналитики.
+Для защиты хранилища мастер-паролем Clavis использует Argon2id и AES-256-GCM. При первом подключении сверьте отпечаток ключа сервера с администратором. Clavis запомнит его и предупредит, если ключ изменится.
 
-<br />
-
-## Установка
-
-Для **Windows 10 / 11 (x64)**:
-
-1. Откройте [GitHub Releases](https://github.com/vaxxron/Clavis/releases/latest) и скачайте `ClavisSetup_Beta_v1.1.0.exe`.
-2. Запустите установщик — дополнительные зависимости не требуются.
-
-Нашли ошибку или есть идея? Создайте [Issue](https://github.com/vaxxron/Clavis/issues).
+</details>
 
 ---
 
-<div align="center">
-  <sub>Windows 10 / 11 (x64) · v1.1.0 Beta · <a href="https://github.com/vaxxron/Clavis">vaxxron/Clavis</a></sub>
-</div>
+<p align="center">
+  <sub>
+    <a href="https://github.com/vaxxron/Clavis/releases">Релизы</a>
+    &nbsp; · &nbsp;
+    <a href="https://github.com/vaxxron/Clavis/issues/new?template=bug_report.yml">Сообщить об ошибке</a>
+    &nbsp; · &nbsp;
+    <a href="https://github.com/vaxxron/Clavis/issues/new?template=feature_request.yml">Идеи</a>
+  </sub>
+</p>
