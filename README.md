@@ -12,26 +12,28 @@
 
   <p>
     <strong>Ваши серверы. Ваши ключи.</strong><br>
-    Локальный SSH-клиент для Windows.
+    Локальный SSH-клиент для Windows и Linux.
   </p>
 
   <p>
-    <a href="https://github.com/vaxxron/Clavis/releases/latest"><img src="github/assets/download-ru.svg" alt="Скачать для Windows" width="222" height="44"></a><br>
-    <sub>Windows 10 / 11 &nbsp;·&nbsp; x64 &nbsp;·&nbsp; EXE и ZIP</sub>
+    <a href="https://github.com/vaxxron/Clavis/releases/latest"><strong>Скачать Clavis v1.2.1</strong></a><br>
+    <sub>Windows 10 / 11 (x64 · EXE и ZIP) &nbsp;·&nbsp; Linux (x64 · DEB и TAR.GZ)</sub>
   </p>
 
   <img src="github/assets/3dinterface.png" alt="Главное окно Clavis со списком серверов и кнопкой нового подключения" width="88%">
 </div>
 
-В **Clavis** можно открыть несколько SSH-сессий во вкладках, передавать файлы и управлять туннелями. Ключи и настройки хранятся на вашем компьютере. Регистрация не нужна.
+В **Clavis** можно открыть несколько SSH-сессий во вкладках, передавать файлы по SFTP, управлять ключами, туннелями и aaPanel. Ключи и настройки хранятся на вашем компьютере. Регистрация не нужна.
 
 <details>
 <summary><strong>Установка и первый запуск</strong></summary>
 
 Откройте [последний релиз](https://github.com/vaxxron/Clavis/releases/latest) и выберите файл в разделе **Assets**.
 
-- **Установщик** — запустите файл `.exe` и следуйте инструкциям.
-- **Без установки** — полностью распакуйте архив с окончанием `_portable.zip` и запустите `clavis.exe` из этой папки.
+- **Windows (установщик)** — запустите `Clavis_SetupWindows_v1.2.1.exe` и следуйте инструкциям.
+- **Windows (без установки)** — полностью распакуйте `Clavis_v1.2.1_portable.zip` и запустите `clavis.exe` из этой папки.
+- **Linux (Debian / Ubuntu)** — установите `Clavis_SetupLinux_v1.2.1_amd64.deb` (`sudo apt install ./Clavis_SetupLinux_v1.2.1_amd64.deb`).
+- **Linux (архив)** — распакуйте `Clavis_v1.2.1_linux_x64.tar.gz` и запустите `./run.sh` (или `./install.sh`).
 
 После первоначальной настройки нажмите <kbd>Ctrl</kbd> + <kbd>N</kbd>, чтобы добавить сервер.
 
@@ -44,6 +46,30 @@
 
 </details>
 
+<details>
+<summary><strong>Исходный код и сборка</strong></summary>
+
+Требуются Flutter 3.41.6 (Dart 3.11.4) и системные инструменты сборки (Visual Studio с C++ и Windows SDK для Windows, либо GTK 3 / `libsecret-1-dev` / `cmake` / `ninja` для Linux).
+
+```bash
+flutter pub get --enforce-lockfile
+flutter gen-l10n
+flutter analyze lib
+flutter build windows --release --no-pub   # или: flutter build linux --release --no-pub
+```
+
+Сборка предназначена только для ознакомления и проверки; условия использования кода указаны в [`LICENSE.md`](LICENSE.md).
+
+</details>
+
+## Лицензия
+
+**© 2026 vaxxron. Все права защищены.**
+
+Исходный код Clavis опубликован **только для чтения и проверки** — это **не** open-source лицензия. Без предварительного письменного разрешения правообладателя запрещены копирование, изменение, повторное использование, пересборка и распространение кода (кроме прав, прямо предусмотренных условиями GitHub Terms of Service для публичных репозиториев).
+
+Полный текст условий: [`LICENSE.md`](LICENSE.md).
+
 ---
 
 <p align="center">
@@ -53,5 +79,7 @@
     <a href="https://github.com/vaxxron/Clavis/issues/new?template=bug_report.yml">Сообщить об ошибке</a>
     &nbsp; · &nbsp;
     <a href="https://github.com/vaxxron/Clavis/issues/new?template=feature_request.yml">Идеи</a>
+    &nbsp; · &nbsp;
+    <a href="LICENSE.md">Лицензия</a>
   </sub>
 </p>

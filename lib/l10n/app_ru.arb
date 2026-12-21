@@ -1,0 +1,638 @@
+{
+  "@@locale": "ru",
+  "languageStepTitle": "Выберите язык / Choose language",
+  "languageStepSubtitle": "Интерфейс CLAVIS адаптируется мгновенно",
+  "languageRussian": "Русский",
+  "languageEnglish": "English",
+  "btnContinue": "Продолжить",
+  "btnBack": "Назад",
+  "btnSkip": "Пропустить",
+  "btnCancel": "Отмена",
+  "btnCreate": "Создать",
+  "btnSave": "Сохранить",
+  "btnCopy": "Копировать",
+  "btnDelete": "Удалить",
+  "btnDisable": "Отключить",
+  "btnChange": "Сменить",
+  "btnNewConnection": "Новое подключение",
+  "sectionRecentServers": "НЕДАВНИЕ СЕРВЕРЫ",
+  "searchNoResults": "Ничего не найдено",
+  "wordDelete": "УДАЛИТЬ",
+  "wordClear": "ОЧИСТИТЬ",
+  "wordAccept": "ПРИНЯТЬ",
+
+  "hostKeyNewTitle": "Новый сервер",
+  "hostKeyNewSubtitle": "Вы подключаетесь к этому серверу впервые. Проверьте отпечаток ключа перед продолжением:",
+  "hostKeyBtnTrust": "Доверять и подключиться",
+  "hostKeyMismatchTitle": "ВНИМАНИЕ: отпечаток сервера изменился",
+  "hostKeyMismatchWarning": "Возможна подмена сервера (Man-in-the-Middle атака). Если вы не переустанавливали сервер и не меняли ключи сами, не продолжайте.",
+  "hostKeyOldFingerprint": "Предыдущий отпечаток:",
+  "hostKeyNewFingerprint": "Новый полученный отпечаток:",
+  "hostKeyConfirmAcceptPrompt": "Для подтверждения введите слово «{word}»:",
+  "@hostKeyConfirmAcceptPrompt": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "hostKeyBtnAcceptNew": "Принять новый ключ",
+  "settingsTrustedHostsTitle": "Доверенные серверы",
+  "settingsTrustedHostsSubtitle": "Сохранённые отпечатки ключей серверов (Known Hosts)",
+  "settingsTrustedHostsEmpty": "Список доверенных серверов пуст",
+  "btnForget": "Забыть",
+  "btnForgetAll": "Очистить список",
+  "dialogForgetAllTitle": "Очистить список доверенных серверов?",
+  "dialogForgetAllMsg": "При следующем подключении к каждому серверу потребуется подтвердить отпечаток ключа заново.",
+
+  "masterPasswordStepTitle": "Создайте мастер-пароль",
+  "masterPasswordStepSubtitle": "Он защищает пароли и ключи ваших серверов. Всё хранится только на этом компьютере.",
+  "passwordLabel": "Пароль",
+  "passwordRepeatLabel": "Повторите пароль",
+  "passwordHint": "Минимум 8 символов",
+  "strengthTooShort": "Слишком короткий",
+  "strengthWeak": "Слабый",
+  "strengthFair": "Средний",
+  "strengthGood": "Хороший",
+  "strengthStrong": "Отличный",
+  "warningLossHeader": "Если вы забудете мастер-пароль, восстановить данные невозможно.",
+  "checkboxLossAcknowledge": "Я понимаю, что пароль нельзя восстановить",
+  "btnWithoutPassword": "Без пароля",
+  "withoutPasswordDialogTitle": "Продолжить без пароля?",
+  "withoutPasswordDialogBody": "Данные будут защищены только вашей учётной записью Windows. Любой, кто работает под вашим профилем, сможет открыть CLAVIS. Пароль можно включить позже в настройках.",
+  "btnConfirmWithoutPassword": "Всё равно продолжить",
+  "errorPasswordTooShort": "Пароль должен содержать не менее 8 символов",
+  "errorPasswordTooWeak": "Слишком слабый пароль (требуется как минимум средний)",
+  "errorPasswordsMismatch": "Пароли не совпадают",
+  "errorAcknowledgeRequired": "Подтвердите понимание риска потери данных",
+  "doneStepTitle": "Всё готово",
+  "doneStepSubtitle": "Вы можете настроить первое подключение прямо сейчас или сделать это позже.",
+  "btnAddFirstServer": "Добавить первый сервер",
+  "lockScreenTitle": "Введите мастер-пароль",
+  "btnUnlock": "Разблокировать",
+  "errorWrongPassword": "Неверный пароль",
+  "lockCooldownMessage": "Попробуйте снова через {seconds} с",
+  "@lockCooldownMessage": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+
+  "settingsSecurityTitle": "Безопасность",
+  "settingsMasterPassword": "Мастер-пароль",
+  "settingsNoPasswordDesc": "Не задан. Приложение открывается без пароля",
+  "settingsWithPasswordDesc": "Запрашивается при запуске",
+  "btnSetPassword": "Установить пароль",
+  "btnChangePassword": "Сменить пароль",
+  "btnDisablePassword": "Отключить пароль",
+  "currentPasswordLabel": "Текущий пароль",
+  "newPasswordLabel": "Новый пароль",
+  "confirmNewPasswordLabel": "Повторите новый пароль",
+  "modalSetPasswordTitle": "Установить мастер-пароль",
+  "modalSetPasswordDesc": "Пароль будет запрашиваться при каждом запуске приложения.",
+  "modalChangePasswordTitle": "Сменить мастер-пароль",
+  "modalDisablePasswordTitle": "Отключить мастер-пароль?",
+  "modalDisablePasswordDesc": "Приложение будет открываться без запроса пароля. Данные будут защищены только вашей учётной записью Windows.",
+  "errorWrongCurrentPassword": "Неверный текущий пароль",
+
+  "navConnect": "Подключиться",
+  "navServers": "Серверы",
+  "navTunnels": "Туннели",
+  "navKeys": "Ключи",
+  "navStorage": "Хранилище",
+  "navPanel": "Панель",
+  "navSettings": "Настройки",
+  "searchPlaceholder": "Поиск серверов...",
+  "sectionHosts": "Хосты",
+  "noSavedHosts": "Нет сохранённых серверов",
+  "btnLock": "Заблокировать",
+  "tooltipNewConnection": "Новое подключение (Ctrl+N)",
+
+  "settingsTitle": "Настройки",
+  "settingsSubtitle": "Конфигурация интерфейса, параметров терминала и безопасности.",
+  "sectionAppearance": "Внешний вид",
+  "settingLanguageTitle": "Язык интерфейса",
+  "settingLanguageSubtitle": "Русский или English",
+  "settingThemeTitle": "Тема оформления",
+  "settingThemeDark": "Тёмная",
+  "settingThemeMonochrome": "Монохромная",
+  "settingFontTitle": "Шрифт терминала",
+  "settingFontSubtitle": "Моноширинная гарнитура для вывода консоли",
+  "settingFontSizeTitle": "Размер шрифта терминала",
+  "settingFontSizeSubtitle": "Размер текста в консоли",
+  "previewConsole": "Предпросмотр консоли:",
+  "sectionTerminal": "Терминал",
+  "settingCursorTitle": "Форма курсора",
+  "settingCursorSubtitle": "Стиль отображения активной позиции в консоли",
+  "cursorBlock": "Блок",
+  "cursorBar": "Полоска",
+  "settingScrollbackTitle": "Буфер строк истории",
+  "settingScrollbackSubtitle": "Количество строк прокрутки в активной сессии",
+  "settingEncryptionTitle": "Шифрование данных",
+  "settingEncryptionSubtitle": "Данные зашифрованы мастер-паролем (Argon2id + AES-256-GCM)",
+  "settingEncryptionSubtitleWithPassword": "Данные зашифрованы мастер-паролем (Argon2id + AES-256-GCM)",
+  "settingEncryptionSubtitleNoPassword": "Данные зашифрованы ключом, защищённым вашей учётной записью Windows",
+  "encryptionActive": "Активно",
+  "settingClearDataTitle": "Очистить все данные",
+  "settingClearDataSubtitle": "Безвозвратно стереть все сохранённые хосты, ключи и настройки",
+  "btnClearData": "Очистить данные",
+  "sectionAbout": "О программе",
+  "aboutTagline": "Бесплатный, локальный, твой.",
+
+  "dialogDeleteServerTitle": "Удаление сервера",
+  "dialogDeleteServerMsg": "Вы действительно хотите удалить сервер «{name}» ({address})? Это действие нельзя отменить.",
+  "@dialogDeleteServerMsg": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "address": { "type": "String" }
+    }
+  },
+  "dialogConfirmPrompt": "Для подтверждения введите слово «{word}»:",
+  "@dialogConfirmPrompt": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "dialogDeleteServerBtn": "Удалить сервер",
+
+  "dialogDeleteTunnelTitle": "Удаление туннеля",
+  "dialogDeleteTunnelMsg": "Вы действительно хотите удалить туннель «{name}» (127.0.0.1:{port})? Это действие нельзя отменить.",
+  "@dialogDeleteTunnelMsg": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "port": { "type": "int" }
+    }
+  },
+  "dialogDeleteTunnelBtn": "Удалить туннель",
+
+  "dialogDeleteKeyTitle": "Удаление SSH-ключа",
+  "dialogDeleteKeyMsg": "Вы действительно хотите удалить ключ «{name}»? Если ключ используется серверами, доступ по нему станет невозможен.",
+  "@dialogDeleteKeyMsg": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "dialogDeleteKeyBtn": "Удалить ключ",
+
+  "dialogClearAllTitle": "Очистить все локальные данные?",
+  "dialogClearAllMsg": "Все сохранённые хосты, SSH-ключи, туннели и настройки будут безвозвратно удалены.",
+  "dialogClearAllBtn": "Стереть всё",
+  "snackbarDataCleared": "Все локальные данные успешно стёрты",
+
+  "tunnelsHeaderTitle": "SSH-туннели",
+  "tunnelsHeaderSubtitle": "Безопасный проброс портов (Port Forwarding) на базы данных и локальные сервисы.",
+  "tunnelsBtnNew": "Новый туннель",
+  "tunnelsEmptyTitle": "Нет активных SSH-туннелей",
+  "tunnelsEmptySubtitle": "Создайте безопасный проброс портов для баз данных или веб-сервисов.",
+  "tunnelRunning": "Запущен",
+  "tunnelStopped": "Остановлен",
+  "tunnelBtnStart": "Запустить",
+  "tunnelBtnStop": "Остановить",
+
+  "keysHeaderTitle": "SSH-ключи",
+  "keysHeaderSubtitle": "Локальное защищённое хранилище приватных ключей для беспарольного доступа.",
+  "keysBtnCreate": "Создать ключ",
+  "keysEmptyTitle": "Нет сохранённых SSH-ключей",
+  "keysEmptySubtitle": "Создайте или импортируйте ключ для входа на серверы без пароля.",
+
+  "storageColName": "ИМЯ",
+  "storageColSize": "РАЗМЕР",
+  "storageColModified": "ИЗМЕНЁН",
+  "storageEmpty": "Каталог пуст",
+  "storageRetry": "Повторить подключение",
+  "storageSecurityNote": "SFTP over SSH — сквозное шифрование. Файлы передаются напрямую без сторонних серверов.",
+
+  "panelBtnOpen": "Открыть панель",
+  "panelBtnConfigure": "Настроить панель",
+  "panelTunnelActive": "активен",
+  "panelBtnCopyLogin": "Копировать логин",
+  "panelBtnCopyPassword": "Копировать пароль",
+  "panelBtnOpenBrowser": "В браузере",
+  "panelBtnRefresh": "Обновить",
+  "panelBtnClose": "Закрыть панель",
+  "panelDeleteSettings": "Удалить настройки",
+  "panelNotConnectedTitle": "Для этого сервера панель не подключена",
+  "panelNotConnectedSubtitle": "Автоматически найдите панель aaPanel на сервере или укажите параметры вручную",
+  "panelBtnAutoSearch": "Найти автоматически",
+  "panelBtnAddManual": "Добавить вручную",
+  "panelConfigTitle": "Настройка aaPanel",
+  "panelProtocol": "Протокол",
+  "panelPort": "Порт панели",
+  "panelEntryPath": "Секретный путь входа (entryPath)",
+  "panelUsername": "Логин панели",
+  "panelPassword": "Пароль панели",
+  "panelBtnSaveAndOpen": "Сохранить и открыть",
+  "panelSwitchToHttps": "Переключить на HTTPS",
+  "panelSwitchToHttp": "Переключить на HTTP",
+
+  "sessionConnecting": "Подключение...",
+  "sessionDisconnect": "Отключить",
+  "sessionReconnect": "Переподключить",
+
+  "quickConnectPlaceholder": "user@host:port или имя сервера...",
+  "quickConnectNoMatches": "Нет совпадений. Введите user@host для подключения.",
+  "quickConnectNewConnection": "новое подключение",
+  "quickConnectHintSelect": "↑↓ Выбрать",
+  "quickConnectHintConnect": "Enter Подключиться",
+  "quickConnectHintComplete": "Tab Подставить",
+  "quickConnectHintClose": "Esc Закрыть",
+
+  "addHostTitleNew": "Новый SSH-сервер",
+  "addHostTitleEdit": "Редактировать сервер",
+  "addHostLabelName": "Название подключения",
+  "addHostLabelHost": "Адрес сервера (IP или домен)",
+  "addHostLabelPort": "Порт",
+  "addHostLabelUser": "Пользователь",
+  "addHostLabelAuth": "Авторизация",
+  "addHostAuthPassword": "Пароль",
+  "addHostAuthKey": "SSH-ключ",
+  "addHostLabelUserPassword": "Пароль пользователя",
+  "addHostLabelSavedKey": "Сохранённый SSH-ключ",
+  "addHostCustomKey": "Вставить ключ вручную...",
+  "addHostLabelPrivateKey": "Приватный ключ (OpenSSH / PEM)",
+  "addHostLabelPassphrase": "Парольная фраза ключа (необязательно)",
+  "addHostDupExact": "Такой хост уже есть: {name}",
+  "@addHostDupExact": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "addHostDupOpenExisting": "Открыть его",
+  "addHostDupSameAddress": "На этом сервере уже есть пользователь {user}. Добавить ещё одного?",
+  "@addHostDupSameAddress": {
+    "placeholders": {
+      "user": { "type": "String" }
+    }
+  },
+
+  "windowBtnMinimize": "Свернуть",
+  "windowBtnMaximize": "Развернуть",
+  "windowBtnRestore": "Восстановить",
+  "windowBtnClose": "Закрыть",
+
+  "lockPromptNoPasswordTitle": "Мастер-пароль не установлен",
+  "lockPromptNoPasswordMsg": "Вы используете режим без пароля. Чтобы заблокировать приложение и защитить данные серверов от посторонних, сначала установите мастер-пароль.",
+  "lockPromptSetPasswordBtn": "Установить пароль",
+  "lockTooltipWithPassword": "Заблокировать (Ctrl+L)",
+  "lockTooltipNoPassword": "Установить пароль и заблокировать (Ctrl+L)",
+
+  "panelConfiguredTitle": "aaPanel настроена",
+  "panelRemoteAddress": "Удалённый адрес",
+  "panelLogin": "Логин",
+  "panelPasswordLabel": "Пароль",
+  "panelBtnEdit": "Изменить",
+  "panelLoginCopied": "Логин скопирован",
+  "panelPasswordCopied": "Пароль скопирован (очистится через 30 сек)",
+  "panelSelectHost": "Выберите сервер",
+  "panelActiveWithPort": "активен :{port}",
+  "@panelActiveWithPort": {
+    "placeholders": {
+      "port": { "type": "int" }
+    }
+  },
+  "panelErrorResetHint": "Соединение с портом {port} на сервере отклонено или сброшено. Возможно, aaPanel настроена на другом порту или требует {scheme}.",
+  "@panelErrorResetHint": {
+    "placeholders": {
+      "port": { "type": "int" },
+      "scheme": { "type": "String" }
+    }
+  },
+
+  "keyModalNewTitle": "Новый SSH-ключ",
+  "keyTabGenerate": "Сгенерировать",
+  "keyTabImport": "Импортировать",
+  "keyLabelName": "Имя ключа",
+  "keyLabelAlgorithm": "Алгоритм шифрования",
+  "keyAlgorithmEd25519": "ED25519 (Рекомендуется, надёжный)",
+  "keyAlgorithmRsa": "RSA 4096 (Совместимость)",
+  "keyLabelPassphrase": "Парольная фраза (необязательно)",
+  "keyHintPassphrase": "Оставьте пустым для входа без пароля",
+  "keyBtnGenerating": "Создание...",
+  "keyBtnSave": "Сохранить",
+  "keyBtnGenerate": "Сгенерировать",
+  "keyErrorNameRequired": "Укажите имя ключа",
+  "keyErrorPasteRequired": "Вставьте закрытый ключ или выберите файл",
+  "keyBtnCopyPublic": "Копировать открытый ключ",
+  "keyPublicCopied": "Открытый ключ скопирован",
+  "keySearchPlaceholder": "Поиск ключей...",
+  "keyImportFromFile": "Выбрать файл ключа...",
+  "keyPrivatePasteLabel": "Приватный ключ (OpenSSH / PEM)",
+
+  "tunnelModalNewTitle": "Новый SSH-туннель",
+  "tunnelLabelName": "Название туннеля",
+  "tunnelLabelTargetServer": "Целевой сервер",
+  "tunnelLabelLocalPort": "Локальный порт",
+  "tunnelLabelRemotePort": "Порт на сервере",
+  "tunnelLabelRemoteHost": "Удалённый адрес назначения",
+  "tunnelHintRemoteHost": "127.0.0.1 (локальный сервис)",
+  "tunnelBtnCreate": "Создать туннель",
+  "tunnelErrorNoServer": "Сначала добавьте хотя бы один сервер в Clavis",
+  "tunnelErrorName": "Укажите название туннеля",
+  "tunnelErrorLocalPort": "Локальный порт должен быть от 1 до 65535",
+  "tunnelErrorRemotePort": "Удалённый порт должен быть от 1 до 65535",
+  "tunnelErrorLocalPortInUse": "Локальный порт {port} уже используется другим туннелем",
+  "@tunnelErrorLocalPortInUse": {
+    "placeholders": {
+      "port": { "type": "int" }
+    }
+  },
+  "tunnelCopied": "Скопировано",
+  "tunnelServerDeleted": "Сервер удалён",
+  "tunnelServerUnavailable": "недоступен",
+
+  "storageBusy": "Дождитесь завершения передачи файлов",
+  "storageUp": "На уровень выше",
+  "storageUploadFiles": "Загрузить файлы",
+  "storageUploadFolder": "Загрузить папку",
+  "storageBtnUpload": "Загрузить",
+  "storageBtnNewFolder": "Папка",
+  "storageBtnSelect": "Выбрать",
+  "storageBtnCancelSelect": "Отмена",
+  "storageSelectedCount": "Выбрано: {count}",
+  "@storageSelectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageBtnDownloadSelected": "Скачать ({count})",
+  "@storageBtnDownloadSelected": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageBtnDeleteSelected": "Удалить",
+  "storageBtnSelectAll": "Выбрать все ({count})",
+  "@storageBtnSelectAll": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageBtnDeselectAll": "Снять выбор",
+  "storagePathPlaceholder": "Введите путь (Enter)...",
+  "storageNoHostsTitle": "Нет подключённых хостов",
+  "storageNoHostsSubtitle": "Добавьте сервер, чтобы работать с файлами по SFTP.",
+  "storageContextDownload": "Скачать на компьютер",
+  "storageContextEdit": "Просмотр / Редактировать",
+  "storageContextCopyPath": "Копировать путь",
+  "storageContextRename": "Переименовать",
+  "storageContextMove": "Переместить",
+  "storageContextProperties": "Свойства",
+  "storageContextDelete": "Удалить",
+  "storagePathCopied": "Путь скопирован: {path}",
+  "@storagePathCopied": {
+    "placeholders": {
+      "path": { "type": "String" }
+    }
+  },
+  "storageModalNewFolderTitle": "Новая папка",
+  "storageModalNewFolderHint": "Имя папки",
+  "storageModalPropertiesTitle": "Свойства: {name}",
+  "@storageModalPropertiesTitle": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "storagePropName": "Имя:",
+  "storagePropType": "Тип:",
+  "storagePropFolder": "Каталог (Папка)",
+  "storagePropFile": "Файл",
+  "storagePropSize": "Размер:",
+  "storagePropFullPath": "Полный путь:",
+  "storagePropModified": "Изменён:",
+  "storageBtnClose": "Закрыть",
+  "storageByteUnitB": "Б",
+  "storageByteUnitKB": "КБ",
+  "storageByteUnitMB": "МБ",
+  "storageByteUnitGB": "ГБ",
+  "storageFileSaved": "Файл успешно сохранён: {path}",
+  "@storageFileSaved": {
+    "placeholders": {
+      "path": { "type": "String" }
+    }
+  },
+  "storageUploadStatus": "Загрузка «{name}» на сервер...",
+  "@storageUploadStatus": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "storageDownloadStatus": "Скачивание «{name}»...",
+  "@storageDownloadStatus": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+
+  "terminalSniffUpdateTitle": "Обновить данные панели?",
+  "terminalSniffUpdateMsg": "Для сервера «{name}» уже настроена aaPanel ({scheme}://:{port}). Обновить параметры на найденные?",
+  "@terminalSniffUpdateMsg": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "scheme": { "type": "String" },
+      "port": { "type": "int" }
+    }
+  },
+  "terminalSniffFoundTitle": "Найдена aaPanel. Добавить во вкладку Панель?",
+  "terminalSniffSavedTitle": "Готово. Данные aaPanel сохранены.",
+  "terminalSniffBtnOpenPanel": "Открыть панель",
+  "terminalSniffBtnAdd": "Добавить",
+  "terminalSniffBtnNo": "Нет",
+
+  "panelNoHosts": "Нет подключённых серверов",
+  "panelNoHostsSubtitle": "Добавьте SSH-сервер, чтобы открыть его панель управления.",
+  "panelSearching": "Поиск параметров aaPanel...",
+  "panelSearchingDetail": "Выполняем команду bt default через отдельный SSH-канал…",
+  "panelNotFound": "aaPanel не найдена на этом сервере",
+  "panelNotFoundHint": "Убедитесь, что aaPanel установлена на сервере, или задайте порт и путь вручную.",
+  "panelBack": "Назад",
+  "panelTunnelRunning": "Туннель запущен",
+  "panelTunnelRunningDesc": "Панель доступна по адресу 127.0.0.1:{port}. Встроенный просмотрщик WebView2 недоступен. Откройте панель в системном браузере.",
+  "@panelTunnelRunningDesc": {
+    "placeholders": {
+      "port": { "type": "int" }
+    }
+  },
+
+  "keyLabelPublicKey": "Публичный ключ (.pub)",
+  "keyLabelPassphrasePrompt": "Парольная фраза ключа (если он зашифрован)",
+  "keyHintPassphraseOptional": "Оставьте пустым, если ключ без пароля",
+  "keyPrivateSaved": "Приватный ключ сохранён",
+
+  "dialogDeleteServerMsg": "Вы действительно хотите удалить сервер «{name}» ({host}:{port})? Это действие нельзя отменить.",
+  "@dialogDeleteServerMsg": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "host": { "type": "String" },
+      "port": { "type": "int" }
+    }
+  },
+
+  "storageModalDeleteItemsTitle": "Удалить {count} элементов?",
+  "@storageModalDeleteItemsTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageModalDeleteItemsMsg": "Вы уверены, что хотите безвозвратно удалить выбранные элементы ({count} шт.) с сервера? Это действие нельзя отменить.",
+  "@storageModalDeleteItemsMsg": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageModalDeleteItemTitle": "Удалить {type}?",
+  "@storageModalDeleteItemTitle": {
+    "placeholders": {
+      "type": { "type": "String" }
+    }
+  },
+  "storageModalDeleteItemMsg": "Вы уверены, что хотите удалить «{name}» с сервера? Это действие нельзя отменить.",
+  "@storageModalDeleteItemMsg": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "storageDeleteFolder": "папку",
+  "storageDeleteFile": "файл",
+  "storageConfirmPrompt": "Для подтверждения введите слово «{word}»:",
+  "@storageConfirmPrompt": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "storageBtnDeleteCount": "Удалить ({count})",
+  "@storageBtnDeleteCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageModalRenameTitle": "Переименовать",
+  "storageModalMoveTitle": "Переместить «{name}»",
+  "@storageModalMoveTitle": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "storageModalMoveHint": "Укажите целевую папку на сервере:",
+  "storageBtnMove": "Переместить",
+  "storageRenameNoSlashes": "Имя не должно содержать слэшей и относительных путей.",
+  "storageRenameAlreadyExists": "Элемент «{name}» уже существует на сервере в этой папке.",
+  "@storageRenameAlreadyExists": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "storageModalBinaryTitle": "Бинарный файл",
+  "storageModalBinaryMsg1": "Файл «{name}» ({size}) является сжатым бинарным файлом или системным образом (не текстовый документ).",
+  "@storageModalBinaryMsg1": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "size": { "type": "String" }
+    }
+  },
+  "storageModalBinaryMsg2": "Попытка открыть его во встроенном редакторе вызовет ошибку декодирования. Рекомендуется скачать файл на компьютер.",
+  "storageBtnDownloadToPc": "Скачать на компьютер",
+  "storageBtnSaveToServer": "Сохранить на сервер",
+  "storageBtnSaving": "Сохранение...",
+  "storageEditorSaved": "Файл сохранён на сервере",
+  "storageEditorError": "Ошибка сохранения: {error}",
+  "@storageEditorError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "storageErrNoServers": "Нет доступных серверов",
+  "storageErrDirsNotSupported": "Выбраны только папки. Скачивание каталогов целиком не поддерживается.",
+  "storageBatchPreparing": "Подготовка к скачиванию {count} файлов...",
+  "@storageBatchPreparing": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageBatchDownloading": "Скачивание [{current}/{total}]: «{name}»",
+  "@storageBatchDownloading": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" },
+      "name": { "type": "String" }
+    }
+  },
+  "storageBatchDone": "Скачивание завершено: сохранено {saved}, с ошибкой: {failed}",
+  "@storageBatchDone": {
+    "placeholders": {
+      "saved": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "storageBatchSuccess": "Успешно скачано файлов: {count} в {folder}",
+  "@storageBatchSuccess": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "folder": { "type": "String" }
+    }
+  },
+  "panelFoundTitle": "Найдена aaPanel",
+  "panelFoundSubtitle": "Найдены параметры подключения к панели на сервере:",
+  "panelTunnelBroken": "Соединение с туннелем разорвано",
+  "panelTunnelRunning": "Туннель запущен",
+  "panelWebviewUnavailableDesc": "Панель доступна по адресу 127.0.0.1:{port}. Встроенный просмотрщик WebView2 недоступен. Откройте панель в системном браузере.",
+  "@panelWebviewUnavailableDesc": {
+    "placeholders": {
+      "port": { "type": "int" }
+    }
+  },
+  "panelErrorForward": "Соединение с портом {port} на сервере отклонено или сброшено. Возможно, aaPanel настроена на другом порту или требует {scheme}.",
+  "@panelErrorForward": {
+    "placeholders": {
+      "port": { "type": "int" },
+      "scheme": { "type": "String" }
+    }
+  },
+  "panelErrorLoad": "Не удалось открыть страницу aaPanel ({error}). Возможно, сервер работает через {scheme} или указан неверный порт ({port}).",
+  "@panelErrorLoad": {
+    "placeholders": {
+      "error": { "type": "String" },
+      "scheme": { "type": "String" },
+      "port": { "type": "int" }
+    }
+  },
+  "panelErrorStart": "Ошибка запуска туннеля aaPanel: {error}",
+  "@panelErrorStart": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "panelErrorSearch": "Не удалось подключиться к серверу для поиска aaPanel",
+  "hostKeyNewDesc": "Вы подключаетесь к этому серверу впервые. Проверьте отпечаток ключа перед продолжением:",
+  "hostKeyMismatchDesc": "Возможна подмена сервера (Man-in-the-Middle атака). Если вы не переустанавливали сервер и не меняли ключи сами, не продолжайте.",
+  "vaultCorruptedTitle": "Данные повреждены",
+  "vaultCorruptedDesc": "Не удалось проверить подлинность зашифрованных данных (ошибка MAC). Данные могли быть повреждены или изменены посторонней программой.",
+  "vaultCorruptedPrompt": "Чтобы продолжить работу, необходимо сбросить хранилище. Для подтверждения сброса введите слово «{word}»:",
+  "@vaultCorruptedPrompt": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "vaultCorruptedBtn": "Сбросить хранилище",
+  "wordReset": "СБРОСИТЬ",
+  "migrationTitle": "Нужно задать мастер-пароль заново",
+  "migrationDesc": "В новой версии CLAVIS реализовано настоящее сквозное шифрование хранилища (Argon2id + AES-256-GCM). Ваши серверы, ключи и история сохранены, но мастер-пароль необходимо установить заново.",
+  "migrationNewPasswordHint": "Новый мастер-пароль (от 8 символов)",
+  "migrationConfirmPasswordHint": "Повторите мастер-пароль",
+  "migrationBtnNoPassword": "Использовать без пароля",
+  "migrationBtnSave": "Сохранить и войти",
+  "migrationErrLength": "Пароль должен содержать не менее 8 символов",
+  "migrationErrMismatch": "Пароли не совпадают",
+  "migrationErrUpdate": "Ошибка обновления профиля",
+  "keyErrorPastePrivate": "Вставьте приватный ключ",
+  "keyPublicNotSpecified": "Открытая часть не указана",
+  "tunnelErrorStart": "▲ Ошибка запуска туннеля: {error}",
+  "@tunnelErrorStart": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "tooltipCollapseSidebar": "Скрыть панель (Ctrl+B)",
+  "tooltipExpandSidebar": "Показать панель (Ctrl+B)",
+  "settingSshConfigIntegrationTitle": "Интеграция с OpenSSH config",
+  "settingSshConfigIntegrationSubtitle": "Подсказывать серверы из системного файла ~/.ssh/config в окне быстрого подключения"
+}

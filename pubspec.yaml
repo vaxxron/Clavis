@@ -1,0 +1,41 @@
+name: clavis
+description: "Fast, minimal, and secure desktop SSH, SFTP, and Tunnel manager built with Flutter."
+publish_to: 'none'
+
+version: 1.2.1+2
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+  clock: ^1.1.2
+  crypto: ^3.0.6
+
+  cupertino_icons: ^1.0.8
+  flutter_svg: ^2.3.2
+  dartssh2: ^4.1.0
+  xterm: ^4.0.0
+  flutter_secure_storage: ^11.2.0
+  uuid: ^4.6.0
+  window_manager: ^0.5.2
+  file_picker: ^13.3.2
+  webview_windows: ^0.4.0
+  cryptography: ^2.9.0
+  http: ^1.1.0
+  path_provider: ^2.1.0
+  desktop_drop: ^0.8.0
+  path: ^1.9.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  generate: true
+  uses-material-design: true

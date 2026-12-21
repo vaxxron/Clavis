@@ -1,0 +1,638 @@
+{
+  "@@locale": "en",
+  "languageStepTitle": "Choose language / Выберите язык",
+  "languageStepSubtitle": "CLAVIS interface adapts immediately",
+  "languageRussian": "Русский",
+  "languageEnglish": "English",
+  "btnContinue": "Continue",
+  "btnBack": "Back",
+  "btnSkip": "Skip",
+  "btnCancel": "Cancel",
+  "btnCreate": "Create",
+  "btnSave": "Save",
+  "btnCopy": "Copy",
+  "btnDelete": "Delete",
+  "btnDisable": "Disable",
+  "btnChange": "Change",
+  "btnNewConnection": "New connection",
+  "sectionRecentServers": "RECENT SERVERS",
+  "searchNoResults": "Nothing found",
+  "wordDelete": "DELETE",
+  "wordClear": "CLEAR",
+  "wordAccept": "ACCEPT",
+
+  "hostKeyNewTitle": "New server",
+  "hostKeyNewSubtitle": "You are connecting to this server for the first time. Verify the host key fingerprint before proceeding:",
+  "hostKeyBtnTrust": "Trust and connect",
+  "hostKeyMismatchTitle": "WARNING: Server fingerprint changed",
+  "hostKeyMismatchWarning": "Possible server impersonation (MITM attack). If you did not reinstall the server or change keys yourself, do not proceed.",
+  "hostKeyOldFingerprint": "Previous fingerprint:",
+  "hostKeyNewFingerprint": "New received fingerprint:",
+  "hostKeyConfirmAcceptPrompt": "To confirm, enter the word «{word}»:",
+  "@hostKeyConfirmAcceptPrompt": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "hostKeyBtnAcceptNew": "Accept new key",
+  "settingsTrustedHostsTitle": "Trusted servers",
+  "settingsTrustedHostsSubtitle": "Saved host key fingerprints (Known Hosts)",
+  "settingsTrustedHostsEmpty": "Trusted servers list is empty",
+  "btnForget": "Forget",
+  "btnForgetAll": "Clear all",
+  "dialogForgetAllTitle": "Clear trusted servers list?",
+  "dialogForgetAllMsg": "On your next connection to each server, you will need to re-verify its host key fingerprint.",
+
+  "masterPasswordStepTitle": "Create master password",
+  "masterPasswordStepSubtitle": "It protects your server passwords and private keys. Everything stays strictly on this computer.",
+  "passwordLabel": "Password",
+  "passwordRepeatLabel": "Repeat password",
+  "passwordHint": "At least 8 characters",
+  "strengthTooShort": "Too short",
+  "strengthWeak": "Weak",
+  "strengthFair": "Fair",
+  "strengthGood": "Good",
+  "strengthStrong": "Strong",
+  "warningLossHeader": "If you forget your master password, data recovery is impossible.",
+  "checkboxLossAcknowledge": "I understand that the password cannot be recovered",
+  "btnWithoutPassword": "No password",
+  "withoutPasswordDialogTitle": "Continue without password?",
+  "withoutPasswordDialogBody": "Your data will be protected only by your Windows user account. Anyone logged into your profile will be able to open CLAVIS. You can set a password later in Settings.",
+  "btnConfirmWithoutPassword": "Continue anyway",
+  "errorPasswordTooShort": "Password must be at least 8 characters long",
+  "errorPasswordTooWeak": "Password is too weak (fair or higher required)",
+  "errorPasswordsMismatch": "Passwords do not match",
+  "errorAcknowledgeRequired": "Please acknowledge that password recovery is impossible",
+  "doneStepTitle": "All done",
+  "doneStepSubtitle": "You can configure your first server connection now or do it later.",
+  "btnAddFirstServer": "Add first server",
+  "lockScreenTitle": "Enter master password",
+  "btnUnlock": "Unlock",
+  "errorWrongPassword": "Incorrect password",
+  "lockCooldownMessage": "Try again in {seconds}s",
+  "@lockCooldownMessage": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+
+  "settingsSecurityTitle": "Security",
+  "settingsMasterPassword": "Master Password",
+  "settingsNoPasswordDesc": "Not set. The app opens without password prompt",
+  "settingsWithPasswordDesc": "Requested on application launch",
+  "btnSetPassword": "Set password",
+  "btnChangePassword": "Change password",
+  "btnDisablePassword": "Disable password",
+  "currentPasswordLabel": "Current password",
+  "newPasswordLabel": "New password",
+  "confirmNewPasswordLabel": "Repeat new password",
+  "modalSetPasswordTitle": "Set master password",
+  "modalSetPasswordDesc": "Password will be requested on each application launch.",
+  "modalChangePasswordTitle": "Change master password",
+  "modalDisablePasswordTitle": "Disable master password?",
+  "modalDisablePasswordDesc": "The application will open without password prompt. Data will be protected only by your Windows user account.",
+  "errorWrongCurrentPassword": "Incorrect current password",
+
+  "navConnect": "Connect",
+  "navServers": "Servers",
+  "navTunnels": "Tunnels",
+  "navKeys": "Keys",
+  "navStorage": "Storage",
+  "navPanel": "Panel",
+  "navSettings": "Settings",
+  "searchPlaceholder": "Search servers...",
+  "sectionHosts": "Hosts",
+  "noSavedHosts": "No saved servers",
+  "btnLock": "Lock",
+  "tooltipNewConnection": "New connection (Ctrl+N)",
+
+  "settingsTitle": "Settings",
+  "settingsSubtitle": "Interface configuration, terminal parameters, and security.",
+  "sectionAppearance": "Appearance",
+  "settingLanguageTitle": "Interface language",
+  "settingLanguageSubtitle": "Russian or English",
+  "settingThemeTitle": "Theme",
+  "settingThemeDark": "Dark",
+  "settingThemeMonochrome": "Monochrome",
+  "settingFontTitle": "Terminal font",
+  "settingFontSubtitle": "Monospace typeface for console output",
+  "settingFontSizeTitle": "Terminal font size",
+  "settingFontSizeSubtitle": "Text size in console",
+  "previewConsole": "Console preview:",
+  "sectionTerminal": "Terminal",
+  "settingCursorTitle": "Cursor shape",
+  "settingCursorSubtitle": "Active position cursor style in console",
+  "cursorBlock": "Block",
+  "cursorBar": "Bar",
+  "settingScrollbackTitle": "History scrollback buffer",
+  "settingScrollbackSubtitle": "Number of scroll lines in active session",
+  "settingEncryptionTitle": "Data encryption",
+  "settingEncryptionSubtitle": "Data is encrypted with master password (Argon2id + AES-256-GCM)",
+  "settingEncryptionSubtitleWithPassword": "Data is encrypted with master password (Argon2id + AES-256-GCM)",
+  "settingEncryptionSubtitleNoPassword": "Data is encrypted with a key protected by your Windows account",
+  "encryptionActive": "Active",
+  "settingClearDataTitle": "Clear all data",
+  "settingClearDataSubtitle": "Permanently erase all saved hosts, keys, and settings",
+  "btnClearData": "Clear data",
+  "sectionAbout": "About",
+  "aboutTagline": "Free, local, yours.",
+
+  "dialogDeleteServerTitle": "Delete server",
+  "dialogDeleteServerMsg": "Are you sure you want to delete server «{name}» ({address})? This action cannot be undone.",
+  "@dialogDeleteServerMsg": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "address": { "type": "String" }
+    }
+  },
+  "dialogConfirmPrompt": "To confirm, enter the word «{word}»:",
+  "@dialogConfirmPrompt": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "dialogDeleteServerBtn": "Delete server",
+
+  "dialogDeleteTunnelTitle": "Delete tunnel",
+  "dialogDeleteTunnelMsg": "Are you sure you want to delete tunnel «{name}» (127.0.0.1:{port})? This action cannot be undone.",
+  "@dialogDeleteTunnelMsg": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "port": { "type": "int" }
+    }
+  },
+  "dialogDeleteTunnelBtn": "Delete tunnel",
+
+  "dialogDeleteKeyTitle": "Delete SSH key",
+  "dialogDeleteKeyMsg": "Are you sure you want to delete key «{name}»? If used by servers, access with this key will become impossible.",
+  "@dialogDeleteKeyMsg": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "dialogDeleteKeyBtn": "Delete key",
+
+  "dialogClearAllTitle": "Clear all local data?",
+  "dialogClearAllMsg": "All saved hosts, SSH keys, tunnels, and settings will be permanently deleted.",
+  "dialogClearAllBtn": "Erase all",
+  "snackbarDataCleared": "All local data has been erased",
+
+  "tunnelsHeaderTitle": "SSH Tunnels",
+  "tunnelsHeaderSubtitle": "Secure port forwarding to databases and local services.",
+  "tunnelsBtnNew": "New tunnel",
+  "tunnelsEmptyTitle": "No active SSH tunnels",
+  "tunnelsEmptySubtitle": "Create secure port forwarding for databases or web services.",
+  "tunnelRunning": "Running",
+  "tunnelStopped": "Stopped",
+  "tunnelBtnStart": "Start",
+  "tunnelBtnStop": "Stop",
+
+  "keysHeaderTitle": "SSH Keys",
+  "keysHeaderSubtitle": "Local secure storage of private keys for passwordless access.",
+  "keysBtnCreate": "Create key",
+  "keysEmptyTitle": "No saved SSH keys",
+  "keysEmptySubtitle": "Create or import a key for passwordless server access.",
+
+  "storageColName": "NAME",
+  "storageColSize": "SIZE",
+  "storageColModified": "MODIFIED",
+  "storageEmpty": "Directory is empty",
+  "storageRetry": "Retry connection",
+  "storageSecurityNote": "SFTP over SSH — end-to-end encryption. Files are transferred directly without third-party servers.",
+
+  "panelBtnOpen": "Open panel",
+  "panelBtnConfigure": "Configure panel",
+  "panelTunnelActive": "active",
+  "panelBtnCopyLogin": "Copy login",
+  "panelBtnCopyPassword": "Copy password",
+  "panelBtnOpenBrowser": "In browser",
+  "panelBtnRefresh": "Refresh",
+  "panelBtnClose": "Close panel",
+  "panelDeleteSettings": "Delete settings",
+  "panelNotConnectedTitle": "Panel not connected for this server",
+  "panelNotConnectedSubtitle": "Automatically find aaPanel on server or specify settings manually",
+  "panelBtnAutoSearch": "Find automatically",
+  "panelBtnAddManual": "Add manually",
+  "panelConfigTitle": "aaPanel Settings",
+  "panelProtocol": "Protocol",
+  "panelPort": "Panel port",
+  "panelEntryPath": "Secret entrance path (entryPath)",
+  "panelUsername": "Panel username",
+  "panelPassword": "Panel password",
+  "panelBtnSaveAndOpen": "Save and open",
+  "panelSwitchToHttps": "Switch to HTTPS",
+  "panelSwitchToHttp": "Switch to HTTP",
+
+  "sessionConnecting": "Connecting...",
+  "sessionDisconnect": "Disconnect",
+  "sessionReconnect": "Reconnect",
+
+  "quickConnectPlaceholder": "user@host:port or server name...",
+  "quickConnectNoMatches": "No matches. Enter user@host to connect.",
+  "quickConnectNewConnection": "new connection",
+  "quickConnectHintSelect": "↑↓ Select",
+  "quickConnectHintConnect": "Enter Connect",
+  "quickConnectHintComplete": "Tab Complete",
+  "quickConnectHintClose": "Esc Close",
+
+  "addHostTitleNew": "New SSH Server",
+  "addHostTitleEdit": "Edit Server",
+  "addHostLabelName": "Connection name",
+  "addHostLabelHost": "Server address (IP or domain)",
+  "addHostLabelPort": "Port",
+  "addHostLabelUser": "Username",
+  "addHostLabelAuth": "Authentication",
+  "addHostAuthPassword": "Password",
+  "addHostAuthKey": "SSH Key",
+  "addHostLabelUserPassword": "User password",
+  "addHostLabelSavedKey": "Saved SSH Key",
+  "addHostCustomKey": "Insert key manually...",
+  "addHostLabelPrivateKey": "Private key (OpenSSH / PEM)",
+  "addHostLabelPassphrase": "Key passphrase (optional)",
+  "addHostDupExact": "Host already exists: {name}",
+  "@addHostDupExact": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "addHostDupOpenExisting": "Open it",
+  "addHostDupSameAddress": "Server already has user {user}. Add another?",
+  "@addHostDupSameAddress": {
+    "placeholders": {
+      "user": { "type": "String" }
+    }
+  },
+
+  "windowBtnMinimize": "Minimize",
+  "windowBtnMaximize": "Maximize",
+  "windowBtnRestore": "Restore",
+  "windowBtnClose": "Close",
+
+  "lockPromptNoPasswordTitle": "Master password not set",
+  "lockPromptNoPasswordMsg": "You are using no-password mode. To lock the application and protect your server data, please set a master password first.",
+  "lockPromptSetPasswordBtn": "Set password",
+  "lockTooltipWithPassword": "Lock (Ctrl+L)",
+  "lockTooltipNoPassword": "Set password and lock (Ctrl+L)",
+
+  "panelConfiguredTitle": "aaPanel configured",
+  "panelRemoteAddress": "Remote address",
+  "panelLogin": "Username",
+  "panelPasswordLabel": "Password",
+  "panelBtnEdit": "Edit",
+  "panelLoginCopied": "Username copied",
+  "panelPasswordCopied": "Password copied (clears in 30 sec)",
+  "panelSelectHost": "Select server",
+  "panelActiveWithPort": "active :{port}",
+  "@panelActiveWithPort": {
+    "placeholders": {
+      "port": { "type": "int" }
+    }
+  },
+  "panelErrorResetHint": "Connection to port {port} on the server was rejected or reset. aaPanel might be running on a different port or require {scheme}.",
+  "@panelErrorResetHint": {
+    "placeholders": {
+      "port": { "type": "int" },
+      "scheme": { "type": "String" }
+    }
+  },
+
+  "keyModalNewTitle": "New SSH Key",
+  "keyTabGenerate": "Generate",
+  "keyTabImport": "Import",
+  "keyLabelName": "Key name",
+  "keyLabelAlgorithm": "Key type",
+  "keyAlgorithmEd25519": "ED25519 (Recommended, secure)",
+  "keyAlgorithmRsa": "RSA 4096 (Legacy compatibility)",
+  "keyLabelPassphrase": "Passphrase (optional)",
+  "keyHintPassphrase": "Leave empty for no passphrase",
+  "keyBtnGenerating": "Generating...",
+  "keyBtnSave": "Save",
+  "keyBtnGenerate": "Generate",
+  "keyErrorNameRequired": "Key name is required",
+  "keyErrorPasteRequired": "Paste private key or select a file",
+  "keyBtnCopyPublic": "Copy public key",
+  "keyPublicCopied": "Public key copied to clipboard",
+  "keySearchPlaceholder": "Search keys...",
+  "keyImportFromFile": "Select key file...",
+  "keyPrivatePasteLabel": "Private key (OpenSSH / PEM)",
+
+  "tunnelModalNewTitle": "New SSH Tunnel",
+  "tunnelLabelName": "Tunnel name",
+  "tunnelLabelTargetServer": "Target server",
+  "tunnelLabelLocalPort": "Local port",
+  "tunnelLabelRemotePort": "Remote port",
+  "tunnelLabelRemoteHost": "Remote destination address",
+  "tunnelHintRemoteHost": "127.0.0.1 (local service)",
+  "tunnelBtnCreate": "Create tunnel",
+  "tunnelErrorNoServer": "First add at least one server to Clavis",
+  "tunnelErrorName": "Tunnel name is required",
+  "tunnelErrorLocalPort": "Local port must be between 1 and 65535",
+  "tunnelErrorRemotePort": "Remote port must be between 1 and 65535",
+  "tunnelErrorLocalPortInUse": "Local port {port} is already in use by another tunnel",
+  "@tunnelErrorLocalPortInUse": {
+    "placeholders": {
+      "port": { "type": "int" }
+    }
+  },
+  "tunnelCopied": "Copied",
+  "tunnelServerDeleted": "Server deleted",
+  "tunnelServerUnavailable": "unavailable",
+
+  "storageBusy": "Wait for the file transfer to finish",
+  "storageUp": "Parent directory",
+  "storageUploadFiles": "Upload files",
+  "storageUploadFolder": "Upload folder",
+  "storageBtnUpload": "Upload",
+  "storageBtnNewFolder": "Folder",
+  "storageBtnSelect": "Select",
+  "storageBtnCancelSelect": "Cancel",
+  "storageSelectedCount": "Selected: {count}",
+  "@storageSelectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageBtnDownloadSelected": "Download ({count})",
+  "@storageBtnDownloadSelected": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageBtnDeleteSelected": "Delete",
+  "storageBtnSelectAll": "Select all ({count})",
+  "@storageBtnSelectAll": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageBtnDeselectAll": "Deselect all",
+  "storagePathPlaceholder": "Enter path (Enter)...",
+  "storageNoHostsTitle": "No connected hosts",
+  "storageNoHostsSubtitle": "Add a server to Clavis to access secure SFTP storage.",
+  "storageContextDownload": "Download to computer",
+  "storageContextEdit": "View / Edit",
+  "storageContextCopyPath": "Copy path",
+  "storageContextRename": "Rename",
+  "storageContextMove": "Move",
+  "storageContextProperties": "Properties",
+  "storageContextDelete": "Delete",
+  "storagePathCopied": "Path copied: {path}",
+  "@storagePathCopied": {
+    "placeholders": {
+      "path": { "type": "String" }
+    }
+  },
+  "storageModalNewFolderTitle": "New folder",
+  "storageModalNewFolderHint": "Folder name",
+  "storageModalPropertiesTitle": "Properties: {name}",
+  "@storageModalPropertiesTitle": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "storagePropName": "Name:",
+  "storagePropType": "Type:",
+  "storagePropFolder": "Directory (Folder)",
+  "storagePropFile": "File",
+  "storagePropSize": "Size:",
+  "storagePropFullPath": "Full path:",
+  "storagePropModified": "Modified:",
+  "storageBtnClose": "Close",
+  "storageByteUnitB": "B",
+  "storageByteUnitKB": "KB",
+  "storageByteUnitMB": "MB",
+  "storageByteUnitGB": "GB",
+  "storageFileSaved": "File saved successfully: {path}",
+  "@storageFileSaved": {
+    "placeholders": {
+      "path": { "type": "String" }
+    }
+  },
+  "storageUploadStatus": "Uploading «{name}» to server...",
+  "@storageUploadStatus": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "storageDownloadStatus": "Downloading «{name}»...",
+  "@storageDownloadStatus": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+
+  "terminalSniffUpdateTitle": "Update panel data?",
+  "terminalSniffUpdateMsg": "Server «{name}» already has aaPanel configured ({scheme}://:{port}). Update settings with the detected ones?",
+  "@terminalSniffUpdateMsg": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "scheme": { "type": "String" },
+      "port": { "type": "int" }
+    }
+  },
+  "terminalSniffFoundTitle": "aaPanel detected. Add to Panel tab?",
+  "terminalSniffSavedTitle": "Done. aaPanel credentials saved.",
+  "terminalSniffBtnOpenPanel": "Open panel",
+  "terminalSniffBtnAdd": "Add",
+  "terminalSniffBtnNo": "No",
+
+  "panelNoHosts": "No connected servers",
+  "panelNoHostsSubtitle": "Add an SSH server to open its control panel.",
+  "panelSearching": "Searching for aaPanel credentials...",
+  "panelSearchingDetail": "Executing bt default command via separate SSH channel...",
+  "panelNotFound": "aaPanel was not found on this server",
+  "panelNotFoundHint": "Ensure aaPanel is installed on the server, or enter port and entry path manually.",
+  "panelBack": "Back",
+  "panelTunnelRunning": "Tunnel is running",
+  "panelTunnelRunningDesc": "Panel is available at 127.0.0.1:{port}. Embedded WebView2 is unavailable. Open the panel in system browser.",
+  "@panelTunnelRunningDesc": {
+    "placeholders": {
+      "port": { "type": "int" }
+    }
+  },
+
+  "keyLabelPublicKey": "Public key (.pub)",
+  "keyLabelPassphrasePrompt": "Key passphrase (if encrypted)",
+  "keyHintPassphraseOptional": "Leave empty if key is unencrypted",
+  "keyPrivateSaved": "Private key saved",
+
+  "dialogDeleteServerMsg": "Are you sure you want to delete server «{name}» ({host}:{port})? This action cannot be undone.",
+  "@dialogDeleteServerMsg": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "host": { "type": "String" },
+      "port": { "type": "int" }
+    }
+  },
+
+  "storageModalDeleteItemsTitle": "Delete {count} items?",
+  "@storageModalDeleteItemsTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageModalDeleteItemsMsg": "Are you sure you want to permanently delete selected items ({count} pcs) from the server? This action cannot be undone.",
+  "@storageModalDeleteItemsMsg": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageModalDeleteItemTitle": "Delete {type}?",
+  "@storageModalDeleteItemTitle": {
+    "placeholders": {
+      "type": { "type": "String" }
+    }
+  },
+  "storageModalDeleteItemMsg": "Are you sure you want to delete «{name}» from the server? This action cannot be undone.",
+  "@storageModalDeleteItemMsg": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "storageDeleteFolder": "folder",
+  "storageDeleteFile": "file",
+  "storageConfirmPrompt": "To confirm, enter the word «{word}»:",
+  "@storageConfirmPrompt": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "storageBtnDeleteCount": "Delete ({count})",
+  "@storageBtnDeleteCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageModalRenameTitle": "Rename",
+  "storageModalMoveTitle": "Move «{name}»",
+  "@storageModalMoveTitle": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "storageModalMoveHint": "Specify destination folder on server:",
+  "storageBtnMove": "Move",
+  "storageRenameNoSlashes": "Name must not contain slashes or relative paths.",
+  "storageRenameAlreadyExists": "Item «{name}» already exists in this folder on the server.",
+  "@storageRenameAlreadyExists": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "storageModalBinaryTitle": "Binary file",
+  "storageModalBinaryMsg1": "File «{name}» ({size}) is a compressed binary file or disk image (not a text file).",
+  "@storageModalBinaryMsg1": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "size": { "type": "String" }
+    }
+  },
+  "storageModalBinaryMsg2": "Attempting to open it in the built-in editor may cause a decoding error. It is recommended to download the file to your computer.",
+  "storageBtnDownloadToPc": "Download to computer",
+  "storageBtnSaveToServer": "Save to server",
+  "storageBtnSaving": "Saving...",
+  "storageEditorSaved": "File saved to server",
+  "storageEditorError": "Save error: {error}",
+  "@storageEditorError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "storageErrNoServers": "No available servers",
+  "storageErrDirsNotSupported": "Directories selected. Whole folder download is not supported.",
+  "storageBatchPreparing": "Preparing to download {count} files...",
+  "@storageBatchPreparing": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storageBatchDownloading": "Downloading [{current}/{total}]: «{name}»",
+  "@storageBatchDownloading": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" },
+      "name": { "type": "String" }
+    }
+  },
+  "storageBatchDone": "Download finished: saved {saved}, failed: {failed}",
+  "@storageBatchDone": {
+    "placeholders": {
+      "saved": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "storageBatchSuccess": "Successfully downloaded {count} files to {folder}",
+  "@storageBatchSuccess": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "folder": { "type": "String" }
+    }
+  },
+  "panelFoundTitle": "Found aaPanel",
+  "panelFoundSubtitle": "Found connection settings for panel on server:",
+  "panelTunnelBroken": "Tunnel connection broken",
+  "panelTunnelRunning": "Tunnel active",
+  "panelWebviewUnavailableDesc": "Panel is available at 127.0.0.1:{port}. Embedded WebView2 is unavailable. Open the panel in system browser.",
+  "@panelWebviewUnavailableDesc": {
+    "placeholders": {
+      "port": { "type": "int" }
+    }
+  },
+  "panelErrorForward": "Connection to port {port} on server was refused or reset. aaPanel may be running on a different port or requires {scheme}.",
+  "@panelErrorForward": {
+    "placeholders": {
+      "port": { "type": "int" },
+      "scheme": { "type": "String" }
+    }
+  },
+  "panelErrorLoad": "Failed to load aaPanel page ({error}). The server may be running via {scheme} or an incorrect port was specified ({port}).",
+  "@panelErrorLoad": {
+    "placeholders": {
+      "error": { "type": "String" },
+      "scheme": { "type": "String" },
+      "port": { "type": "int" }
+    }
+  },
+  "panelErrorStart": "Failed to start aaPanel tunnel: {error}",
+  "@panelErrorStart": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "panelErrorSearch": "Failed to connect to server to search for aaPanel",
+  "hostKeyNewDesc": "You are connecting to this server for the first time. Check the key fingerprint before proceeding:",
+  "hostKeyMismatchDesc": "Possible server impersonation (Man-in-the-Middle attack). If you did not reinstall the server or change keys yourself, do not proceed.",
+  "vaultCorruptedTitle": "Data corrupted",
+  "vaultCorruptedDesc": "Failed to authenticate encrypted data (MAC error). Data may have been corrupted or modified by another program.",
+  "vaultCorruptedPrompt": "To continue working, you must reset the vault. To confirm reset, enter the word «{word}»:",
+  "@vaultCorruptedPrompt": {
+    "placeholders": {
+      "word": { "type": "String" }
+    }
+  },
+  "vaultCorruptedBtn": "Reset vault",
+  "wordReset": "RESET",
+  "migrationTitle": "Master password must be set again",
+  "migrationDesc": "The new version of CLAVIS features true end-to-end vault encryption (Argon2id + AES-256-GCM). Your servers, keys, and history are preserved, but the master password must be set again.",
+  "migrationNewPasswordHint": "New master password (at least 8 chars)",
+  "migrationConfirmPasswordHint": "Confirm master password",
+  "migrationBtnNoPassword": "Continue without password",
+  "migrationBtnSave": "Save and enter",
+  "migrationErrLength": "Password must be at least 8 characters",
+  "migrationErrMismatch": "Passwords do not match",
+  "migrationErrUpdate": "Failed to update profile",
+  "keyErrorPastePrivate": "Paste private key",
+  "keyPublicNotSpecified": "Public key not specified",
+  "tunnelErrorStart": "▲ Failed to start tunnel: {error}",
+  "@tunnelErrorStart": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "tooltipCollapseSidebar": "Collapse sidebar (Ctrl+B)",
+  "tooltipExpandSidebar": "Expand sidebar (Ctrl+B)",
+  "settingSshConfigIntegrationTitle": "OpenSSH config integration",
+  "settingSshConfigIntegrationSubtitle": "Suggest servers from system ~/.ssh/config in the Quick Connect palette"
+}
