@@ -16,8 +16,8 @@
   </p>
 
   <p>
-    <a href="https://github.com/vaxxron/Clavis/releases/latest"><strong>Download Clavis v1.2.1</strong></a><br>
-    <sub>Windows 10 / 11 (x64 · EXE &amp; ZIP) &nbsp;·&nbsp; Linux (x64 · DEB &amp; TAR.GZ)</sub>
+    <a href="https://clavis.vaxore.ru"><img src="assets/download-en.svg" alt="Download Clavis" width="212" height="44"></a><br>
+    <sub>v1.2.1 &nbsp;·&nbsp; Windows 10 / 11 (x64 · EXE &amp; ZIP) &nbsp;·&nbsp; Linux (x64 · DEB &amp; TAR.GZ) &nbsp;·&nbsp; <a href="https://github.com/vaxxron/Clavis/releases/latest">GitHub Releases</a></sub>
   </p>
 
   <img src="assets/3dinterface.png" alt="Clavis home screen with recent servers and the New connection button" width="88%">
