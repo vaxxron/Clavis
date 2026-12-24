@@ -1,27 +1,27 @@
 {
   "version": "1.2.2",
   "build_number": 3,
-  "release_date": "2026-12-24T13:27:11Z",
+  "release_date": "2026-12-24T13:29:11Z",
   "download_url": "https://github.com/vaxxron/Clavis/releases/download/v1.2.2/Clavis_SetupWindows_v1.2.2.exe",
   "changelog": "Clavis 1.2.2: усилена защита хранилища, аутентификации, буфера обмена, SSH/SFTP, туннелей и автообновления; добавлена фирменная иконка Clavis для Linux (окно, .deb и .tar.gz).",
   "force_update": false,
-  "sha256": "8bd31d27977edb67bd82208e2c25c7b426354744621ad8c5619c5dfedec7fb03",
+  "sha256": "5b2c7016a3efcc8a8b063fe5c9e39d495b1eb3ecfaa909f96561f66d71cc07d0",
   "windows": {
     "version": "1.2.2",
     "build_number": 3,
-    "release_date": "2026-12-24T13:27:11Z",
+    "release_date": "2026-12-24T13:29:11Z",
     "download_url": "https://github.com/vaxxron/Clavis/releases/download/v1.2.2/Clavis_SetupWindows_v1.2.2.exe",
     "changelog": "Clavis 1.2.2: усилена защита хранилища, аутентификации, буфера обмена, SSH/SFTP, туннелей и автообновления; добавлена фирменная иконка Clavis для Linux (окно, .deb и .tar.gz).",
     "force_update": false,
-    "sha256": "8bd31d27977edb67bd82208e2c25c7b426354744621ad8c5619c5dfedec7fb03"
+    "sha256": "5b2c7016a3efcc8a8b063fe5c9e39d495b1eb3ecfaa909f96561f66d71cc07d0"
   },
   "linux": {
     "version": "1.2.2",
     "build_number": 3,
-    "release_date": "2026-12-24T13:27:11Z",
+    "release_date": "2026-12-24T13:29:11Z",
     "download_url": "https://github.com/vaxxron/Clavis/releases/download/v1.2.2/Clavis_v1.2.2_linux_x64.tar.gz",
     "changelog": "Clavis 1.2.2: усилена защита хранилища, аутентификации, буфера обмена, SSH/SFTP, туннелей и автообновления; добавлена фирменная иконка Clavis для Linux (окно, .deb и .tar.gz).",
     "force_update": false,
-    "sha256": "bb19c5eea96478ea6ba492c5e160b01623e2f79e01a766ea070127df8d38f8d7"
+    "sha256": "646528231f98fed524d63ff91f8b16657507dee1b642007a775075ef554fd551"
   }
 }
