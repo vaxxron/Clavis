@@ -14,6 +14,8 @@ class ActiveTunnelInstance {
   final bool ownsClient;
   final List<Socket> clientSockets = [];
   final List<SSHForwardChannel> forwardChannels = [];
+  final List<void Function()> _cancelCallbacks = [];
+  Future<void>? _stopFuture;
 
   ActiveTunnelInstance({
     required this.tunnel,
@@ -22,7 +24,22 @@ class ActiveTunnelInstance {
     required this.ownsClient,
   });
 
-  Future<void> stop() async {
+  void addCancelCallback(void Function() cb) => _cancelCallbacks.add(cb);
+
+  void removeCancelCallback(void Function() cb) => _cancelCallbacks.remove(cb);
+
+  Future<void> stop() {
+    return _stopFuture ??= _doStop();
+  }
+
+  Future<void> _doStop() async {
+    for (final cb in List.of(_cancelCallbacks)) {
+      try {
+        cb();
+      } catch (_) {}
+    }
+    _cancelCallbacks.clear();
+
     try {
       await serverSocket.close();
     } catch (_) {}
@@ -53,10 +70,25 @@ class TunnelManager extends ChangeNotifier {
   static final TunnelManager instance = TunnelManager._();
   TunnelManager._();
 
+  static const Duration _forwardTimeout = Duration(seconds: 10);
+  static const int _maxConcurrentConnections = 64;
+
   final Map<String, ActiveTunnelInstance> _activeTunnels = {};
-  final Map<String, ({Object token, String hostId})> _pending = {};
+  final Map<String, ({Object token, String hostId, int localPort})> _pending = {};
+  final Map<int, Future<void>> _closingByPort = {};
 
   bool isTunnelActive(String tunnelId) => _activeTunnels.containsKey(tunnelId);
+
+  static String _validateRemoteHost(String raw) {
+    final host = raw.trim();
+    if (host.isEmpty) {
+      throw ArgumentError('Удалённый хост не может быть пустым');
+    }
+    if (RegExp(r'[\s\x00-\x1F\x7F]').hasMatch(host)) {
+      throw ArgumentError('Недопустимые символы в удалённом хосте');
+    }
+    return host;
+  }
 
   Future<void> startTunnel(SshTunnel tunnel, {SSHClient? existingClient}) async {
     if (_activeTunnels.containsKey(tunnel.id) || _pending.containsKey(tunnel.id)) return;
@@ -67,15 +99,23 @@ class TunnelManager extends ChangeNotifier {
     if (tunnel.remotePort < 1 || tunnel.remotePort > 65535) {
       throw ArgumentError('Удаленный порт должен быть в диапазоне 1–65535');
     }
+    final remoteHost = _validateRemoteHost(tunnel.remoteHost);
 
-    if (_activeTunnels.values.any((t) => t.tunnel.localPort == tunnel.localPort)) {
+    if (_activeTunnels.values.any((t) => t.tunnel.localPort == tunnel.localPort) ||
+        _pending.values.any((p) => p.localPort == tunnel.localPort)) {
       throw StateError('Локальный порт ${tunnel.localPort} уже занят другим туннелем');
     }
 
     final token = Object();
-    _pending[tunnel.id] = (token: token, hostId: tunnel.hostId);
+    _pending[tunnel.id] = (token: token, hostId: tunnel.hostId, localPort: tunnel.localPort);
     bool cancelled() => _pending[tunnel.id]?.token != token;
     try {
+      final pendingClose = _closingByPort[tunnel.localPort];
+      if (pendingClose != null) {
+        await pendingClose;
+        if (cancelled()) return;
+      }
+
       // Load host info
       final hosts = await StorageService.loadHosts();
       if (cancelled()) return;
@@ -102,6 +142,9 @@ class TunnelManager extends ChangeNotifier {
             ownedSocket.close();
             return;
           }
+          final hasExplicitKey = host.authType == SshAuthType.privateKey &&
+              host.privateKey != null &&
+              host.privateKey!.isNotEmpty;
           ownedClient = SSHClient(
             ownedSocket,
             username: host.username,
@@ -121,7 +164,7 @@ class TunnelManager extends ChangeNotifier {
               );
               return trusted && !cancelled();
             },
-            identities: host.privateKey != null && host.privateKey!.isNotEmpty
+            identities: hasExplicitKey
                 ? SSHKeyPair.fromPem(host.privateKey!, host.passphrase)
                 : null,
           );
@@ -158,6 +201,9 @@ class TunnelManager extends ChangeNotifier {
       if (cancelled() || client.isClosed) {
         if (ownsClient) client.close();
         await server.close();
+        if (client.isClosed && !cancelled()) {
+          throw StateError('SSH-соединение закрыто до запуска туннеля');
+        }
         return;
       }
       final activeInstance = ActiveTunnelInstance(
@@ -180,64 +226,67 @@ class TunnelManager extends ChangeNotifier {
 
       server.listen(
         (clientSocket) async {
-          if (_activeTunnels[tunnel.id] != activeInstance || activeInstance.clientSockets.length >= 64) {
+          if (_activeTunnels[tunnel.id] != activeInstance ||
+              activeInstance.clientSockets.length >= _maxConcurrentConnections) {
             try {
               clientSocket.destroy();
             } catch (_) {}
             return;
           }
           activeInstance.clientSockets.add(clientSocket);
+          SSHForwardChannel? forward;
           try {
-            final forward = await client.forwardLocal(tunnel.remoteHost, tunnel.remotePort);
+            forward = await client
+                .forwardLocal(remoteHost, tunnel.remotePort)
+                .timeout(_forwardTimeout);
             if (_activeTunnels[tunnel.id] != activeInstance) {
-              clientSocket.destroy();
-              forward.sink.close();
-              return;
-            }
-            activeInstance.forwardChannels.add(forward);
-
-            StreamSubscription? subForward;
-            StreamSubscription? subClient;
-
-            void cleanup() {
-              subForward?.cancel();
-              subClient?.cancel();
+              activeInstance.clientSockets.remove(clientSocket);
               try {
                 clientSocket.destroy();
               } catch (_) {}
               try {
                 forward.sink.close();
               } catch (_) {}
+              return;
+            }
+            activeInstance.forwardChannels.add(forward);
+
+            bool cleaned = false;
+            void cleanup() {
+              if (cleaned) return;
+              cleaned = true;
+              activeInstance.removeCancelCallback(cleanup);
+              try {
+                clientSocket.destroy();
+              } catch (_) {}
+              try {
+                forward?.sink.close();
+              } catch (_) {}
               activeInstance.clientSockets.remove(clientSocket);
               activeInstance.forwardChannels.remove(forward);
             }
 
-            subForward = forward.stream.listen(
-              (data) {
-                try {
-                  clientSocket.add(data);
-                } catch (_) {
-                  cleanup();
-                }
-              },
-              onError: (_) => cleanup(),
-              onDone: () => cleanup(),
-              cancelOnError: true,
-            );
-            subClient = clientSocket.listen(
-              (data) {
-                try {
-                  forward.sink.add(data);
-                } catch (_) {
-                  cleanup();
-                }
-              },
-              onError: (_) => cleanup(),
-              onDone: () => cleanup(),
-              cancelOnError: true,
-            );
+            activeInstance.addCancelCallback(cleanup);
+
+            // addStream provides native pause/resume backpressure on both directions.
+            final outPipe = clientSocket
+                .addStream(forward.stream)
+                .then((_) {}, onError: (_) {})
+                .whenComplete(cleanup);
+            final inPipe = forward.sink
+                .addStream(clientSocket)
+                .then((_) {}, onError: (_) {})
+                .whenComplete(cleanup);
+            await Future.wait([outPipe, inPipe]);
           } catch (err) {
+            debugPrint('[TunnelManager] Forward failed: ${err.runtimeType}');
             activeInstance.clientSockets.remove(clientSocket);
+            if (forward != null) {
+              activeInstance.forwardChannels.remove(forward);
+              try {
+                forward.sink.close();
+              } catch (_) {}
+            }
             try {
               clientSocket.destroy();
             } catch (_) {}
@@ -258,27 +307,52 @@ class TunnelManager extends ChangeNotifier {
     }
   }
 
+  void _trackClosing(ActiveTunnelInstance active) {
+    final port = active.tunnel.localPort;
+    final stopFuture = active.stop();
+    _closingByPort[port] = stopFuture;
+    stopFuture.whenComplete(() {
+      if (identical(_closingByPort[port], stopFuture)) {
+        _closingByPort.remove(port);
+      }
+    });
+  }
+
   void stopTunnel(String tunnelId) {
-    _pending.remove(tunnelId);
+    final removedPending = _pending.remove(tunnelId) != null;
     final active = _activeTunnels.remove(tunnelId);
-    active?.stop();
-    notifyListeners();
+    if (active != null) {
+      _trackClosing(active);
+    }
+    if (removedPending || active != null) {
+      notifyListeners();
+    }
   }
 
   void stopTunnelsForHost(String hostId) {
+    final hadPending = _pending.values.any((entry) => entry.hostId == hostId);
     _pending.removeWhere((_, entry) => entry.hostId == hostId);
-    final toStop = _activeTunnels.values.where((t) => t.tunnel.hostId == hostId).map((t) => t.tunnel.id).toList();
+    final toStop = _activeTunnels.values
+        .where((t) => t.tunnel.hostId == hostId)
+        .map((t) => t.tunnel.id)
+        .toList();
     for (final id in toStop) {
       stopTunnel(id);
+    }
+    if (hadPending && toStop.isEmpty) {
+      notifyListeners();
     }
   }
 
   void stopAll() {
+    final hadAny = _pending.isNotEmpty || _activeTunnels.isNotEmpty;
     _pending.clear();
-    for (final active in _activeTunnels.values) {
-      active.stop();
+    for (final active in List.of(_activeTunnels.values)) {
+      _trackClosing(active);
     }
     _activeTunnels.clear();
-    notifyListeners();
+    if (hadAny) {
+      notifyListeners();
+    }
   }
 }

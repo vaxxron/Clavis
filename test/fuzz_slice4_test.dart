@@ -11,6 +11,8 @@ void main() {
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+    // ignore: invalid_use_of_visible_for_testing_member
+    AuthServiceImpl.resetInMemoryLockState();
     VaultService.useDirectKdfInTests = true;
     VaultService.lock();
   });
@@ -45,6 +47,8 @@ void main() {
       expect(await StorageService.loadLockFailedAttempts(), 5);
       expect(await AuthServiceImpl.remainingCooldown(), inInclusiveRange(1, 2));
       await StorageService.saveLockState(5, DateTime.now().subtract(const Duration(seconds: 1)));
+      // ignore: invalid_use_of_visible_for_testing_member
+      AuthServiceImpl.resetInMemoryLockState();
       expect(await auth.unlock(password), isTrue);
       expect(await StorageService.loadLockFailedAttempts(), 0);
       expect(await StorageService.loadLockCooldownUntil(), isNull);
@@ -53,8 +57,8 @@ void main() {
     test('Vector 4.1.3: Unicode normalization edge case in master password', () async {
       // In Unicode, 'é' can be represented as single code point \u00E9 (NFC)
       // or composite 'e' + combining acute accent \u0065\u0301 (NFD).
-      const nfcPass = 'caf\u00E9';
-      const nfdPass = 'cafe\u0301';
+      const nfcPass = 'caf\u00E9_pass';
+      const nfdPass = 'cafe\u0301_pass';
       expect(nfcPass == nfdPass, isFalse);
 
       await AuthServiceImpl.instance.createProfile(
@@ -224,8 +228,8 @@ void main() {
 
       expect(
         () async => await VaultService.unwrapDek(wrappedJson: malformedSaltJson, password: 'pass'),
-        throwsA(isA<TypeError>()),
-        reason: 'Throws unhandled TypeError instead of VaultCorruptedDataException',
+        throwsA(isA<VaultCorruptedDataException>()),
+        reason: 'Throws VaultCorruptedDataException on malformed salt type',
       );
 
       // 2. Salt is invalid Base64 — wrapped cleanly in VaultCorruptedDataException
@@ -250,8 +254,8 @@ void main() {
 
       expect(
         () async => await VaultService.unwrapDek(wrappedJson: stringMemoryJson, password: 'pass'),
-        throwsA(isA<TypeError>()),
-        reason: 'Throws unhandled TypeError on string memory parameter',
+        throwsA(isA<VaultCorruptedDataException>()),
+        reason: 'Throws VaultCorruptedDataException on string memory parameter',
       );
     });
 
@@ -292,13 +296,13 @@ void main() {
       // Verify that wrapper accepts memory=256MB, iterations=10, parallelism=8 without error
       // An attacker modifying clavis_wrapped_dek forces the CPU to calculate 256MB x 10 iterations x 8 threads
       // BEFORE any MAC verification occurs!
-      const maxMem = VaultService.maxArgon2Memory; // 256 MB
+      const maxMem = VaultService.maxArgon2Memory; // 128 MB
       const maxIter = VaultService.maxArgon2Iterations; // 10
-      const maxPar = VaultService.maxArgon2Parallelism; // 8
+      const maxPar = VaultService.maxArgon2Parallelism; // 4
 
-      expect(maxMem, equals(262144));
+      expect(maxMem, equals(128 * 1024));
       expect(maxIter, equals(10));
-      expect(maxPar, equals(8));
+      expect(maxPar, equals(4));
     });
   });
 

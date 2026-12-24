@@ -56,6 +56,8 @@ class _LegacyMigrationScreenState extends State<LegacyMigrationScreen> {
         mode: ProfileMode.withPassword,
         password: pass,
       );
+      _passwordController.clear();
+      _confirmController.clear();
       widget.onMigrated();
     } catch (e) {
       if (mounted) {
@@ -75,6 +77,8 @@ class _LegacyMigrationScreenState extends State<LegacyMigrationScreen> {
     });
 
     try {
+      _passwordController.clear();
+      _confirmController.clear();
       await AuthServiceImpl.instance.migrateLegacyProfile(
         mode: ProfileMode.noPassword,
       );

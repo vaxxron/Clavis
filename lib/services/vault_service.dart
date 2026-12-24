@@ -43,11 +43,11 @@ class VaultService {
   // Bounds prevent a tampered local wrapper from forcing an excessive KDF
   // allocation or an unexpectedly expensive unlock operation.
   static const int minArgon2Memory = 512;
-  static const int maxArgon2Memory = 256 * 1024;
+  static const int maxArgon2Memory = 128 * 1024;
   static const int minArgon2Iterations = 1;
   static const int maxArgon2Iterations = 10;
   static const int minArgon2Parallelism = 1;
-  static const int maxArgon2Parallelism = 8;
+  static const int maxArgon2Parallelism = 4;
   static const int minArgon2HashLength = 16;
   static const int maxArgon2HashLength = 64;
 
@@ -166,14 +166,13 @@ class VaultService {
       final passBytes = Uint8List.fromList(utf8.encode(password));
       final secretKey = SecretKey(passBytes);
       SecretKey? derived;
+      List<int>? extracted;
       try {
         derived = await kdf.deriveKey(secretKey: secretKey, nonce: salt);
-        final extracted = await derived.extractBytes();
+        extracted = await derived.extractBytes();
         return List<int>.from(extracted);
       } finally {
-        for (int i = 0; i < passBytes.length; i++) {
-          passBytes[i] = 0;
-        }
+        zeroizeBytes(passBytes);
         try {
           (derived as dynamic)?.destroy();
         } catch (_) {}
@@ -331,16 +330,22 @@ class VaultService {
   }) async {
     final Map<String, dynamic> map;
     try {
-      map = json.decode(wrappedJson) as Map<String, dynamic>;
+      final decoded = json.decode(wrappedJson);
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('Expected JSON object');
+      }
+      map = decoded;
     } catch (e) {
       throw VaultCorruptedDataException('Некорректный формат обёртки ключа', e);
     }
 
-    final saltB64 = map['salt'] as String?;
-    final wrappedPayload = map['wrappedDek'] as String?;
-    if (saltB64 == null || wrappedPayload == null) {
-      throw VaultCorruptedDataException('Отсутствуют параметры обёртки ключа');
+    final saltRaw = map['salt'];
+    final wrappedRaw = map['wrappedDek'];
+    if (saltRaw is! String || wrappedRaw is! String) {
+      throw VaultCorruptedDataException('Отсутствуют или повреждены параметры обёртки ключа');
     }
+    final saltB64 = saltRaw;
+    final wrappedPayload = wrappedRaw;
 
     final List<int> salt;
     try {
@@ -349,11 +354,19 @@ class VaultService {
       throw VaultCorruptedDataException('Некорректная кодировка соли', e);
     }
 
-    final memory = (map['memory'] as num?)?.toInt() ?? argon2Memory;
-    final iterations = (map['iterations'] as num?)?.toInt() ?? argon2Iterations;
-    final parallelism =
-        (map['parallelism'] as num?)?.toInt() ?? argon2Parallelism;
-    final hashLength = (map['hashLength'] as num?)?.toInt() ?? argon2HashLength;
+    int parseBoundedParam(String key, int fallback) {
+      final raw = map[key];
+      if (raw == null) return fallback;
+      if (raw is! num || raw.isNaN || raw.isInfinite) {
+        throw VaultCorruptedDataException('Некорректный тип параметра Argon2id: $key');
+      }
+      return raw.toInt();
+    }
+
+    final memory = parseBoundedParam('memory', argon2Memory);
+    final iterations = parseBoundedParam('iterations', argon2Iterations);
+    final parallelism = parseBoundedParam('parallelism', argon2Parallelism);
+    final hashLength = parseBoundedParam('hashLength', argon2HashLength);
 
     if (memory < minArgon2Memory ||
         memory > maxArgon2Memory ||

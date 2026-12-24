@@ -63,8 +63,11 @@ void main() {
   });
 
   group('KnownHostsService Tests', () {
-    final rawBytes = Uint8List.fromList([0x1A, 0x2B, 0x3C, 0x0F, 0xAA, 0xFF]);
-    const expectedHex = '1a:2b:3c:0f:aa:ff';
+    final rawBytes = Uint8List.fromList([
+      0x1A, 0x2B, 0x3C, 0x0F, 0xAA, 0xFF, 0x01, 0x02,
+      0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A,
+    ]);
+    const expectedHex = '1a:2b:3c:0f:aa:ff:01:02:03:04:05:06:07:08:09:0a';
 
     test('formatFingerprint formats to lowercase colon-separated hex', () {
       final hex = KnownHostsService.formatFingerprint(rawBytes);
@@ -169,8 +172,11 @@ void main() {
         '10.0.0.4:22': 'ssh-ed25519 $expectedHex',
       });
 
-      final newBytes = Uint8List.fromList([0x99, 0x88, 0x77, 0x66]);
-      const newHex = '99:88:77:66';
+      final newBytes = Uint8List.fromList([
+        0x99, 0x88, 0x77, 0x66, 0x55, 0x44, 0x33, 0x22,
+        0x11, 0x00, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF,
+      ]);
+      const newHex = '99:88:77:66:55:44:33:22:11:00:aa:bb:cc:dd:ee:ff';
 
       bool mismatchPromptCalled = false;
       final result = await KnownHostsService.verifyHostKey(
@@ -200,8 +206,11 @@ void main() {
         '10.0.0.5:22': 'ssh-ed25519 $expectedHex',
       });
 
-      final newBytes = Uint8List.fromList([0x11, 0x22, 0x33, 0x44]);
-      const newHex = '11:22:33:44';
+      final newBytes = Uint8List.fromList([
+        0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88,
+        0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x00,
+      ]);
+      const newHex = '11:22:33:44:55:66:77:88:99:aa:bb:cc:dd:ee:ff:00';
 
       final result = await KnownHostsService.verifyHostKey(
         host: '10.0.0.5',

@@ -23,7 +23,9 @@ cp -r "$BUNDLE/clavis" "$BUNDLE/lib" "$BUNDLE/data" "$STAGING/"
 chmod +x "$STAGING/clavis"
 
 echo "[+] Copying application icon..."
-cp "$ROOT/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_256.png" "$STAGING/clavis.png"
+cp "$ROOT/linux/runner/resources/clavis.png" "$STAGING/clavis.png"
+mkdir -p "$STAGING/icons"
+cp "$ROOT/linux/runner/resources"/clavis_*.png "$ROOT/linux/runner/resources/clavis.svg" "$STAGING/icons/"
 
 echo "[+] Generating clavis.desktop..."
 cat << 'EOF' > "$STAGING/clavis.desktop"
@@ -136,8 +138,28 @@ chmod +x "$INSTALL_DIR/clavis"
 ln -sf "$INSTALL_DIR/clavis" "$BIN_DIR/clavis"
 
 echo "[2/3] Установка иконки приложения..."
+if [ "$EUID" -eq 0 ]; then
+  ICON_ROOT="/usr/share/icons/hicolor"
+else
+  ICON_ROOT="$HOME/.local/share/icons/hicolor"
+fi
+for sz in 16 24 32 48 64 128 256 512; do
+  if [ -f "$SRC_DIR/icons/clavis_${sz}.png" ]; then
+    mkdir -p "$ICON_ROOT/${sz}x${sz}/apps"
+    cp "$SRC_DIR/icons/clavis_${sz}.png" "$ICON_ROOT/${sz}x${sz}/apps/clavis.png"
+  fi
+done
+if [ -f "$SRC_DIR/icons/clavis.svg" ]; then
+  mkdir -p "$ICON_ROOT/scalable/apps"
+  cp "$SRC_DIR/icons/clavis.svg" "$ICON_ROOT/scalable/apps/clavis.svg"
+fi
 if [ -f "$SRC_DIR/clavis.png" ]; then
+  cp "$SRC_DIR/clavis.png" "$INSTALL_DIR/clavis.png"
+  mkdir -p "$ICON_DIR"
   cp "$SRC_DIR/clavis.png" "$ICON_DIR/clavis.png"
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f -t "$ICON_ROOT" 2>/dev/null || true
 fi
 
 echo "[3/3] Регистрация ярлыка в меню..."
@@ -188,8 +210,14 @@ EOF
 
 cp -r "$BUNDLE/clavis" "$BUNDLE/lib" "$BUNDLE/data" "$DEB_DIR/opt/clavis/"
 chmod +x "$DEB_DIR/opt/clavis/clavis"
+cp "$ROOT/linux/runner/resources/clavis.png" "$DEB_DIR/opt/clavis/clavis.png"
 ln -sf /opt/clavis/clavis "$DEB_DIR/usr/bin/clavis"
-cp "$ROOT/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_256.png" "$DEB_DIR/usr/share/icons/hicolor/256x256/apps/clavis.png"
+for sz in 16 24 32 48 64 128 256 512; do
+  mkdir -p "$DEB_DIR/usr/share/icons/hicolor/${sz}x${sz}/apps"
+  cp "$ROOT/linux/runner/resources/clavis_${sz}.png" "$DEB_DIR/usr/share/icons/hicolor/${sz}x${sz}/apps/clavis.png"
+done
+mkdir -p "$DEB_DIR/usr/share/icons/hicolor/scalable/apps"
+cp "$ROOT/linux/runner/resources/clavis.svg" "$DEB_DIR/usr/share/icons/hicolor/scalable/apps/clavis.svg"
 sed "s|Exec=clavis|Exec=/opt/clavis/clavis|" "$STAGING/clavis.desktop" > "$DEB_DIR/usr/share/applications/clavis.desktop"
 chmod +x "$DEB_DIR/usr/share/applications/clavis.desktop"
 

@@ -198,8 +198,18 @@ def smoke(binary):
                 app.kill()
 
 
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with Path(path).open('rb') as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def check_binary(binary):
-    for obj in [binary, *binary.with_name('lib').glob('*.so*')]:
+    for obj in [binary, *binary.with_name('lib').rglob('*.so*')]:
+        if obj.is_symlink() or not obj.is_file():
+            continue
         dynamic = sp.check_output(['readelf', '-dW', obj], text=True)
         if '(NEEDED)' in dynamic:
             deps = sp.check_output(['ldd', obj], text=True)
@@ -219,8 +229,8 @@ def save_packages(out, version, deb, archive):
                            (archive, archive.name)):
             copied = Path(draft) / name
             shutil.copyfile(item, copied)
-            digest = hashlib.sha256(item.read_bytes()).hexdigest()
-            if digest != hashlib.sha256(copied.read_bytes()).hexdigest():
+            digest = sha256_file(item)
+            if digest != sha256_file(copied):
                 raise RuntimeError('Copy verification failed')
             sums.append(f'{digest}  {name}\n')
         (Path(draft) / 'SHA256SUMS').write_text(''.join(sums), encoding='ascii')
@@ -299,12 +309,17 @@ def copy_existing(work, display, expected_sums):
     sums = (source / 'SHA256SUMS').read_bytes()
     if hashlib.sha256(sums).hexdigest() != expected_sums:
         raise ValueError('Unexpected SHA256SUMS. Check the original build before retrying.')
-    expected = {line[66:]: line[:64] for line in sums.decode('ascii').splitlines()}
+    expected = {}
+    for line in sums.decode('ascii').splitlines():
+        match = re.fullmatch(r'([a-f0-9]{64})  (\S+)', line)
+        if not match:
+            raise ValueError('Malformed line in SHA256SUMS')
+        expected[match.group(2)] = match.group(1)
     items = []
     for name in (f'Clavis_SetupLinux_v{display}_amd64.deb', f'Clavis_v{display}_linux_x64.tar.gz'):
         path = work / name
         shutil.copyfile(source / name, path)
-        if hashlib.sha256(path.read_bytes()).hexdigest() != expected.get(name):
+        if sha256_file(path) != expected.get(name):
             raise ValueError(f'Checksum failed: {name}')
         items.append(path)
     return items
@@ -341,9 +356,26 @@ def verify_packages(work, version, deb, archive, missing, report, retry=False):
     run('tar', '-xzf', archive, '-C', 'portable-check')
     binary = work / 'debian/opt/clavis/clavis'
     portable = work / 'portable-check/clavis-linux-x64'
+    deb_files = set()
     for file in binary.parent.rglob('*'):
-        if file.is_file() and file.read_bytes() != (portable / file.relative_to(binary.parent)).read_bytes():
-            raise RuntimeError(f'Bundle mismatch: {file.name}')
+        if file.is_symlink():
+            raise RuntimeError(f'Unexpected symlink in DEB bundle: {file}')
+        if file.is_file():
+            rel = file.relative_to(binary.parent)
+            deb_files.add(rel)
+            other = portable / rel
+            if other.is_symlink() or not other.is_file() or sha256_file(file) != sha256_file(other):
+                raise RuntimeError(f'Bundle mismatch: {rel}')
+    portable_files = {
+        file.relative_to(portable)
+        for file in portable.rglob('*')
+        if file.is_file() and not file.is_symlink()
+    }
+    extra = sorted(str(p) for p in (portable_files - deb_files))
+    # Ignore packaging-only helper files inside portable archive (e.g. install.sh, clavis.desktop)
+    unexpected = [p for p in extra if p not in ('install.sh', 'clavis.desktop')]
+    if unexpected:
+        raise RuntimeError('Unexpected extra files in portable archive: ' + ', '.join(unexpected))
     check_binary(binary)
     home = work / 'smoke-profile'
     home.mkdir(mode=0o700)

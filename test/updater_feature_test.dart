@@ -254,9 +254,10 @@ void main() {
       final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
       final info = UpdateInfo.fromJson(decoded);
 
-      expect(info.version, '1.2.0');
-      expect(info.isNewerThan('1.2.0+0'), isTrue);
-      expect(info.isNewerThan('1.2.0+2'), isFalse);
+      expect(info.version, '1.2.1');
+      expect(info.isNewerThan('1.2.1+1'), isTrue);
+      expect(info.isNewerThan('1.2.1+3'), isFalse);
+      expect(info.isNewerThan('1.2.0+1'), isTrue);
       expect(info.isNewerThan('1.1.0+1'), isTrue);
       expect(info.isNewerThan('1.0.0+1'), isTrue);
       expect(info.isNewerThan(UpdateService.currentAppVersion), isFalse);

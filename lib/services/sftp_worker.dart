@@ -92,6 +92,8 @@ class SftpWorker {
         type: type,
         fingerprint: fingerprint,
       );
+    } on KnownHostsUnavailable {
+      trusted = false;
     } catch (_) {
       // A locked or unavailable trust store must never grant access.
       trusted = false;
@@ -248,7 +250,15 @@ class SftpWorker {
         }
         owner.send((id, true, result));
       } catch (e) {
-        owner.send((id, false, e.toString()));
+        final safeMessage = switch (e) {
+          ArgumentError err => err.message?.toString() ?? 'Некорректные параметры операции',
+          StateError err => err.message,
+          FormatException err => err.message,
+          TimeoutException _ => 'Превышено время ожидания операции SFTP',
+          SftpStatusError err => 'Ошибка SFTP (код ${err.code})',
+          _ => 'Ошибка операции SFTP (${e.runtimeType})',
+        };
+        owner.send((id, false, safeMessage));
       } finally {
         tokens.remove(id);
       }

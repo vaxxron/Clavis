@@ -136,7 +136,10 @@ Host !ignored.host *.wildcard
     test('KnownHostsService rejects invalid key types and canonicalizes IPv6', () async {
       VaultService.setActiveDek(VaultService.generateRandomBytes(VaultService.dekLengthBytes));
       KnownHostsService.promptHandler = (_) async => true;
-      final fp = Uint8List.fromList([0x11, 0x22, 0x33, 0x44]);
+      final fp = Uint8List.fromList([
+        0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88,
+        0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x00,
+      ]);
 
       // Rejects ANSI escape / space in key type
       final badTypeAccepted = await KnownHostsService.verifyHostKey(

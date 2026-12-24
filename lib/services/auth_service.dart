@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
 import 'storage_service.dart';
 import 'vault_service.dart';
 
@@ -70,7 +71,18 @@ class AuthServiceImpl implements AuthService {
   static final AuthServiceImpl instance = AuthServiceImpl._();
   AuthServiceImpl._();
 
+  static const int minPasswordLength = 8;
   static final _AuthAsyncLock _authLock = _AuthAsyncLock();
+  static int _inMemoryFailures = 0;
+  static Stopwatch? _inMemoryCooldownWatch;
+  static int _inMemoryCooldownMs = 0;
+
+  @visibleForTesting
+  static void resetInMemoryLockState() {
+    _inMemoryFailures = 0;
+    _inMemoryCooldownMs = 0;
+    _inMemoryCooldownWatch = null;
+  }
 
   @override
   Future<bool> hasProfile() async {
@@ -101,8 +113,9 @@ class AuthServiceImpl implements AuthService {
 
   @override
   Future<void> createProfile({required ProfileMode mode, String? password}) async {
-    if (mode == ProfileMode.withPassword && (password == null || password.isEmpty)) {
-      throw ArgumentError('Пароль обязателен для режима withPassword');
+    if (mode == ProfileMode.withPassword &&
+        (password == null || password.length < minPasswordLength)) {
+      throw ArgumentError('Пароль должен содержать не менее $minPasswordLength символов');
     }
 
     await _initializeProfile(mode, password, migrating: false);
@@ -148,7 +161,7 @@ class AuthServiceImpl implements AuthService {
         await StorageService.saveProfileMode(mode);
         await StorageService.saveMasterPasswordHash(null);
         await StorageService.saveHasProfile(true);
-        await StorageService.migrateAllPlaintextKeys(dek);
+        await StorageService.runLocked(() => StorageService.migrateAllPlaintextKeys(dek));
         if (VaultService.lockEpoch != startEpoch) throw VaultLockedException();
         VaultService.setActiveDek(dek);
       } finally {
@@ -164,19 +177,62 @@ class AuthServiceImpl implements AuthService {
   }
 
   static Future<int> remainingCooldown() async {
-    final until = await StorageService.loadLockCooldownUntil();
-    if (until == null) return 0;
-    final now = clock.now();
-    final ms = until.difference(now).inMilliseconds;
-    if (ms > 300000) {
-      // Bound the *stored* deadline after a clock change, too.
-      await StorageService.saveLockState(
-        await StorageService.loadLockFailedAttempts(),
-        now.add(const Duration(seconds: 300)),
-      );
-      return 300;
+    return await _authLock.synchronized(_remainingCooldownUnlocked);
+  }
+
+  static Future<int> _remainingCooldownUnlocked() async {
+    int memRemaining = 0;
+    final watch = _inMemoryCooldownWatch;
+    if (watch != null && _inMemoryCooldownMs > 0) {
+      final rem = _inMemoryCooldownMs - watch.elapsedMilliseconds;
+      if (rem > 0) {
+        memRemaining = (rem + 999) ~/ 1000;
+      } else {
+        _inMemoryCooldownWatch = null;
+        _inMemoryCooldownMs = 0;
+      }
     }
-    return ms <= 0 ? 0 : (ms + 999) ~/ 1000;
+
+    int persistedRemaining = 0;
+    final until = await StorageService.loadLockCooldownUntil();
+    if (until != null) {
+      final now = clock.now();
+      final ms = until.difference(now).inMilliseconds;
+      if (ms > 300000) {
+        // Bound the *stored* deadline after a clock change, too.
+        await StorageService.saveLockState(
+          await StorageService.loadLockFailedAttempts(),
+          now.add(const Duration(seconds: 300)),
+        );
+        persistedRemaining = 300;
+      } else {
+        persistedRemaining = ms <= 0 ? 0 : (ms + 999) ~/ 1000;
+      }
+    }
+    return persistedRemaining > memRemaining ? persistedRemaining : memRemaining;
+  }
+
+  static Future<void> _recordAuthFailureUnlocked() async {
+    final storedFailures = await StorageService.loadLockFailedAttempts();
+    final base = storedFailures > _inMemoryFailures ? storedFailures : _inMemoryFailures;
+    final failures = base.clamp(0, 12) + 1;
+    final seconds = cooldownSeconds(failures);
+    _inMemoryFailures = failures;
+    if (seconds > 0) {
+      _inMemoryCooldownMs = seconds * 1000;
+      _inMemoryCooldownWatch = clock.stopwatch()..start();
+    }
+    await StorageService.saveLockState(
+      failures,
+      seconds == 0 ? null : clock.now().add(Duration(seconds: seconds)),
+    );
+  }
+
+  static Future<void> _clearAuthFailuresUnlocked() async {
+    _inMemoryFailures = 0;
+    _inMemoryCooldownMs = 0;
+    _inMemoryCooldownWatch = null;
+    await StorageService.clearLockState();
   }
 
   @override
@@ -193,7 +249,7 @@ class AuthServiceImpl implements AuthService {
         return false;
       }
 
-      if (await remainingCooldown() > 0) return false;
+      if (await _remainingCooldownUnlocked() > 0) return false;
       List<int>? dek;
       try {
         try {
@@ -203,12 +259,7 @@ class AuthServiceImpl implements AuthService {
           );
         } on VaultCorruptedDataException {
           if (VaultService.lockEpoch != startEpoch) return false;
-          final failures = (await StorageService.loadLockFailedAttempts()).clamp(0, 12) + 1;
-          final seconds = cooldownSeconds(failures);
-          await StorageService.saveLockState(
-            failures,
-            seconds == 0 ? null : clock.now().add(Duration(seconds: seconds)),
-          );
+          await _recordAuthFailureUnlocked();
           return false;
         }
         if (VaultService.lockEpoch != startEpoch) return false;
@@ -216,8 +267,8 @@ class AuthServiceImpl implements AuthService {
         if (await StorageService.rawStorage.read(key: VaultService.dekStorageKey) != null) {
           await StorageService.rawStorage.delete(key: VaultService.dekStorageKey);
         }
-        await StorageService.migrateAllPlaintextKeys(dek);
-        await StorageService.clearLockState();
+        await StorageService.runLocked(() => StorageService.migrateAllPlaintextKeys(dek!));
+        await _clearAuthFailuresUnlocked();
         if (VaultService.lockEpoch != startEpoch) return false;
         VaultService.setActiveDek(dek);
         return true;
@@ -243,7 +294,7 @@ class AuthServiceImpl implements AuthService {
         try {
           await _writeVerifiedKey(VaultService.dekStorageKey, base64.encode(dek));
           if (VaultService.lockEpoch != startEpoch) return false;
-          await StorageService.migrateAllPlaintextKeys(dek);
+          await StorageService.runLocked(() => StorageService.migrateAllPlaintextKeys(dek));
           if (VaultService.lockEpoch != startEpoch) return false;
           VaultService.setActiveDek(dek);
           return true;
@@ -257,7 +308,7 @@ class AuthServiceImpl implements AuthService {
         dek = base64.decode(dekB64);
         if (dek.length != VaultService.dekLengthBytes) return false;
         if (VaultService.lockEpoch != startEpoch) return false;
-        await StorageService.migrateAllPlaintextKeys(dek);
+        await StorageService.runLocked(() => StorageService.migrateAllPlaintextKeys(dek!));
         if (VaultService.lockEpoch != startEpoch) return false;
         VaultService.setActiveDek(dek);
         return true;
@@ -271,8 +322,8 @@ class AuthServiceImpl implements AuthService {
 
   @override
   Future<void> setPassword(String password) async {
-    if (password.isEmpty) {
-      throw ArgumentError('Пароль не может быть пустым');
+    if (password.length < minPasswordLength) {
+      throw ArgumentError('Пароль должен содержать не менее $minPasswordLength символов');
     }
 
     await _authLock.synchronized(() async {
@@ -307,19 +358,28 @@ class AuthServiceImpl implements AuthService {
 
   @override
   Future<bool> changePassword(String oldPassword, String newPassword) async {
-    if (newPassword.isEmpty) return false;
+    if (newPassword.length < minPasswordLength) return false;
 
     return await _authLock.synchronized(() async {
       final startEpoch = VaultService.lockEpoch;
       final wrappedJson = await StorageService.rawStorage.read(key: VaultService.wrappedDekStorageKey);
       if (wrappedJson == null || wrappedJson.isEmpty) return false;
+      if (await _remainingCooldownUnlocked() > 0) return false;
 
       List<int>? dek;
       try {
-        dek = await VaultService.unwrapDek(
-          wrappedJson: wrappedJson,
-          password: oldPassword,
-        );
+        try {
+          dek = await VaultService.unwrapDek(
+            wrappedJson: wrappedJson,
+            password: oldPassword,
+          );
+        } on VaultCorruptedDataException {
+          if (VaultService.lockEpoch == startEpoch) {
+            await _recordAuthFailureUnlocked();
+          }
+          return false;
+        }
+        await _clearAuthFailuresUnlocked();
         final newWrappedJson = await VaultService.wrapDek(
           dek: dek,
           password: newPassword,
@@ -344,13 +404,22 @@ class AuthServiceImpl implements AuthService {
       final startEpoch = VaultService.lockEpoch;
       final wrappedJson = await StorageService.rawStorage.read(key: VaultService.wrappedDekStorageKey);
       if (wrappedJson == null || wrappedJson.isEmpty) return false;
+      if (await _remainingCooldownUnlocked() > 0) return false;
 
       List<int>? dek;
       try {
-        dek = await VaultService.unwrapDek(
-          wrappedJson: wrappedJson,
-          password: currentPassword,
-        );
+        try {
+          dek = await VaultService.unwrapDek(
+            wrappedJson: wrappedJson,
+            password: currentPassword,
+          );
+        } on VaultCorruptedDataException {
+          if (VaultService.lockEpoch == startEpoch) {
+            await _recordAuthFailureUnlocked();
+          }
+          return false;
+        }
+        await _clearAuthFailuresUnlocked();
         if (VaultService.lockEpoch != startEpoch) throw VaultLockedException();
         try {
           await _writeVerifiedKey(VaultService.dekStorageKey, base64.encode(dek));

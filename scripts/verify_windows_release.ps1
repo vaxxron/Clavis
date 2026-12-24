@@ -8,7 +8,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$release = Get-Content -LiteralPath $Manifest -Encoding UTF8 -Raw | ConvertFrom-Json
+$manifestData = Get-Content -LiteralPath $Manifest -Encoding UTF8 -Raw | ConvertFrom-Json
+$release = if ($manifestData.PSObject.Properties['windows'] -and $manifestData.windows) {
+    $manifestData.windows
+} else {
+    $manifestData
+}
 $url = [uri]$release.download_url
 if (-not $url.IsAbsoluteUri -or $url.Scheme -ne 'https' -or $url.UserInfo) {
     throw 'The download URL must use HTTPS and contain no credentials.'
@@ -22,9 +27,13 @@ if (-not $Installer) {
 }
 $hash = Get-FileHash -LiteralPath $Installer -Algorithm SHA256
 $signature = Get-AuthenticodeSignature -LiteralPath $hash.Path
-$signer = $signature.SignerCertificate.Thumbprint
+$signer = if ($null -ne $signature.SignerCertificate) { $signature.SignerCertificate.Thumbprint } else { $null }
 $valid = $signature.Status -eq 'Valid' -and $hash.Hash -eq $release.sha256
-if ($PublisherThumbprint) { $valid = $valid -and $signer -eq $PublisherThumbprint }
+if ($PublisherThumbprint) {
+    $valid = $valid -and ($null -ne $signer) -and ($signer -eq $PublisherThumbprint)
+} else {
+    Write-Warning 'PublisherThumbprint was not supplied; specify it in CI to pin the expected signer.'
+}
 
 [pscustomobject]@{
     Installer = $hash.Path

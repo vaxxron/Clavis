@@ -62,6 +62,13 @@ class StorageService {
   static const _lockCooldownUntilKey = 'clavis_lock_cooldown_until';
   static const _sidebarCollapsedKey = 'clavis_sidebar_collapsed';
   static const _sshConfigIntegrationKey = 'clavis_ssh_config_integration';
+  static const _vaultMigratedKey = 'clavis_vault_migrated';
+
+  /// Executes [computation] under the storage mutex so auth migration and
+  /// collection writes cannot race with each other.
+  static Future<T> runLocked<T>(Future<T> Function() computation) {
+    return _lock.synchronized(computation);
+  }
 
   static Future<bool> hasEncryptedVaultData() async {
     for (final key in [_hostsKey, _keysKey, _tunnelsKey, _snippetsKey, _historyKey, 'clavis_known_hosts']) {
@@ -117,6 +124,16 @@ class StorageService {
       }
     } else {
       if (!VaultService.isUnlocked) throw VaultLockedException();
+      // Once migration has finished, reject unencrypted records instead of
+      // silently re-encrypting attacker-injected plaintext.
+      final migrated = await _storage.read(key: _vaultMigratedKey);
+      if (migrated == 'true') {
+        await _saveCorruptedCiphertextSalvage(key);
+        onVaultCorrupted?.call();
+        throw VaultCorruptedDataException(
+          'Обнаружена незашифрованная запись после завершения миграции',
+        );
+      }
       // Use the same verified write path as ordinary saves. A failure must
       // not be treated as a successful migration.
       await secureWrite(key, raw);
@@ -125,7 +142,8 @@ class StorageService {
     }
   }
 
-  /// Securely encrypts and writes a value using active DEK with roundtrip verification.
+  /// Securely encrypts and writes a value using active DEK with roundtrip
+  /// and read-back verification.
   static Future<void> secureWrite(String key, String value) async {
     final startEpoch = VaultService.lockEpoch;
     final dek = VaultService.activeDek;
@@ -147,6 +165,10 @@ class StorageService {
     }
     if (VaultService.lockEpoch != startEpoch) throw VaultLockedException();
     await _storage.write(key: key, value: encrypted);
+    final persisted = await _storage.read(key: key);
+    if (persisted != encrypted) {
+      throw StateError('Vault persistence verification failed for key $key');
+    }
   }
 
   /// Securely deletes a key from storage.
@@ -215,6 +237,8 @@ class StorageService {
         }
       }
     }
+
+    await _storage.write(key: _vaultMigratedKey, value: 'true');
   }
 
   static final _AsyncLock _lock = _AsyncLock();
@@ -328,8 +352,8 @@ class StorageService {
       final hosts = await _loadHostsUnlocked(forUpdate: true);
       hosts.removeWhere((h) => h.id == id);
       final list = hosts.map((h) => h.toMap()).toList();
-      await secureWrite(_hostsKey, json.encode(list));
       await secureDelete('panel_$id');
+      await secureWrite(_hostsKey, json.encode(list));
       if (VaultService.lockEpoch == startEpoch) {
         _cachedHosts = List.of(hosts);
         hostsCountNotifier.value = hosts.length;
@@ -646,10 +670,7 @@ class StorageService {
   }
 
   static Future<String?> loadMasterPasswordHash() async {
-    try {
-      return await _storage.read(key: _masterPasswordHashKey);
-    } catch (_) {}
-    return null;
+    return await _storage.read(key: _masterPasswordHashKey);
   }
 
   static Future<void> saveMasterPasswordHash(String? hash) async {
@@ -731,8 +752,9 @@ class StorageService {
               .toList();
         } catch (fe) {
           await _saveCorruptedCiphertextSalvage(_historyKey);
-          onVaultCorrupted?.call();
-          throw VaultCorruptedDataException('Повреждённый JSON истории', fe);
+          debugPrint('[StorageService] Corrupted history JSON schema: ${fe.runtimeType}');
+          if (forUpdate) rethrow;
+          return [];
         }
       }
     } catch (e) {
@@ -801,16 +823,22 @@ class StorageService {
 
   static Future<void> savePanelConfig(PanelConfig config) async {
     await _lock.synchronized(() async {
+      final startEpoch = VaultService.lockEpoch;
       final jsonString = config.toJson();
       await secureWrite('panel_${config.hostId}', jsonString);
-      await _refreshPanelsCountUnlocked();
+      if (VaultService.lockEpoch == startEpoch) {
+        await _refreshPanelsCountUnlocked();
+      }
     });
   }
 
   static Future<void> deletePanelConfig(String hostId) async {
     await _lock.synchronized(() async {
+      final startEpoch = VaultService.lockEpoch;
       await secureDelete('panel_$hostId');
-      await _refreshPanelsCountUnlocked();
+      if (VaultService.lockEpoch == startEpoch) {
+        await _refreshPanelsCountUnlocked();
+      }
     });
   }
 
@@ -1014,6 +1042,10 @@ class StorageService {
         // already damaged or unavailable.
       }
 
+      // Lock immediately so active sessions/clipboard cannot use the DEK
+      // while keys are being removed.
+      VaultService.lock();
+
       _cachedHosts = [];
       _cachedKeys = [];
       _cachedTunnels = [];
@@ -1039,6 +1071,7 @@ class StorageService {
       await _storage.delete(key: _masterPasswordHashKey);
       await _storage.delete(key: _sidebarCollapsedKey);
       await _storage.delete(key: _sshConfigIntegrationKey);
+      await _storage.delete(key: _vaultMigratedKey);
       await _storage.delete(key: 'clavis_update_server_url');
       await _storage.delete(key: 'clavis_auto_check_updates');
       await _storage.delete(key: VaultService.wrappedDekStorageKey);
@@ -1057,8 +1090,9 @@ class StorageService {
       } catch (_) {}
       await _storage.delete(key: _lockFailedAttemptsKey);
       await _storage.delete(key: _lockCooldownUntilKey);
+      // ignore: invalid_use_of_visible_for_testing_member
+      AuthServiceImpl.resetInMemoryLockState();
       await KnownHostsService.clearAll();
-      VaultService.lock();
     });
   }
 }

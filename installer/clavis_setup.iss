@@ -5,7 +5,7 @@
 
 #define MyAppName "Clavis"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.2.1"
+  #define MyAppVersion "1.2.2"
 #endif
 #define MyAppPublisher "Clavis Project"
 #define MyAppURL "https://github.com/vaxxron/Clavis"

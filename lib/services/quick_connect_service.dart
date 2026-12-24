@@ -1,6 +1,8 @@
+import 'dart:io';
 import '../models/connection_history_entry.dart';
 import '../models/ssh_host.dart';
 import 'host_dedup.dart';
+import 'known_hosts_service.dart';
 import 'ssh_config_service.dart';
 import 'storage_service.dart';
 
@@ -112,7 +114,7 @@ class QuickConnectService {
 
     final historyMap = <String, DateTime>{};
     for (final h in history) {
-      final key = '${h.username.trim()}@${h.host.trim().toLowerCase()}:${h.port <= 0 ? 22 : h.port}';
+      final key = '${h.username.trim()}@${KnownHostsService.normalizeHostPortKey(h.host, h.port)}';
       if (!historyMap.containsKey(key)) {
         historyMap[key] = h.timestamp;
       }
@@ -122,7 +124,7 @@ class QuickConnectService {
 
     // 1. Saved hosts (highest priority)
     for (final host in hosts) {
-      final normKey = '${host.username.trim()}@${host.host.trim().toLowerCase()}:${host.port <= 0 ? 22 : host.port}';
+      final normKey = '${host.username.trim()}@${KnownHostsService.normalizeHostPortKey(host.host, host.port)}';
       final lastUsed = historyMap[normKey];
       candidateMap[normKey] = QuickConnectItem(
         id: host.id,
@@ -138,10 +140,10 @@ class QuickConnectService {
 
     // 2. History entries
     for (final h in history) {
-      final normKey = '${h.username.trim()}@${h.host.trim().toLowerCase()}:${h.port <= 0 ? 22 : h.port}';
+      final normKey = '${h.username.trim()}@${KnownHostsService.normalizeHostPortKey(h.host, h.port)}';
       if (!candidateMap.containsKey(normKey)) {
         candidateMap[normKey] = QuickConnectItem(
-          id: h.hostId ?? 'hist_${h.host}_${h.port}',
+          id: h.hostId ?? 'hist_${h.username.trim()}_${KnownHostsService.normalizeHostPortKey(h.host, h.port)}',
           name: h.name != null && h.name!.isNotEmpty ? h.name! : '${h.username}@${h.host}',
           username: h.username,
           host: h.host,
@@ -154,7 +156,7 @@ class QuickConnectService {
 
     // 3. ~/.ssh/config entries
     for (final cfg in configEntries) {
-      final normKey = '${cfg.username.trim()}@${cfg.hostName.trim().toLowerCase()}:${cfg.port <= 0 ? 22 : cfg.port}';
+      final normKey = '${cfg.username.trim()}@${KnownHostsService.normalizeHostPortKey(cfg.hostName, cfg.port)}';
       if (!candidateMap.containsKey(normKey)) {
         candidateMap[normKey] = QuickConnectItem(
           id: 'ssh_config_${cfg.hostAlias}',
@@ -187,7 +189,7 @@ class QuickConnectService {
     final indices = <int>{};
     int consecutive = 0;
 
-    for (int i = 0; i < text.length && qIdx < lowerQuery.length; i++) {
+    for (int i = 0; i < lowerText.length && qIdx < lowerQuery.length; i++) {
       if (lowerText[i] == lowerQuery[qIdx]) {
         indices.add(i);
         consecutive++;
@@ -195,12 +197,12 @@ class QuickConnectService {
 
         // Word boundary bonus
         if (i == 0 ||
-            text[i - 1] == ' ' ||
-            text[i - 1] == '-' ||
-            text[i - 1] == '_' ||
-            text[i - 1] == '.' ||
-            text[i - 1] == '@' ||
-            text[i - 1] == ':') {
+            lowerText[i - 1] == ' ' ||
+            lowerText[i - 1] == '-' ||
+            lowerText[i - 1] == '_' ||
+            lowerText[i - 1] == '.' ||
+            lowerText[i - 1] == '@' ||
+            lowerText[i - 1] == ':') {
           score += 15;
         }
 
@@ -294,10 +296,14 @@ class QuickConnectService {
       });
 
       if (!alreadyExact) {
+        final safeDisplay = query.replaceAll(
+          RegExp(r'[\x00-\x1F\x7F-\x9F\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]'),
+          '',
+        );
         result.add(ScoredQuickConnectItem(
           item: QuickConnectItem(
             id: 'manual_entry',
-            name: 'Подключиться к $query',
+            name: 'Подключиться к $safeDisplay',
             username: manualDraft.username,
             host: manualDraft.host,
             port: manualDraft.port,
@@ -305,7 +311,7 @@ class QuickConnectService {
           ),
           match: const FuzzyMatchResult(matched: true, score: -1),
           isManualAction: true,
-          manualRawInput: query,
+          manualRawInput: safeDisplay,
         ));
       }
     }
@@ -313,11 +319,22 @@ class QuickConnectService {
     return result;
   }
 
-  /// Parses manual input strings like `root@192.168.1.10:22` or `192.168.1.10`.
+  static final RegExp _unsafeDisplayChars = RegExp(
+    r'[\x00-\x1F\x7F-\x9F\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]',
+  );
+  static final RegExp _digitsOnly = RegExp(r'^\d+$');
+
+  /// Parses manual input strings like `root@192.168.1.10:22`, `ssh://user@host:2222`, or `192.168.1.10`.
   static HostDraft? parseManualInput(String raw) {
-    var text = raw.replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '').trim();
-    if (text.startsWith('ssh ')) {
+    if (raw.length > 512) return null;
+    var text = raw
+        .replaceAll(RegExp(r'[\t\r\n]+'), ' ')
+        .replaceAll(_unsafeDisplayChars, '')
+        .trim();
+    if (text.toLowerCase().startsWith('ssh ')) {
       text = text.substring(4).trim();
+    } else if (text.toLowerCase().startsWith('ssh://')) {
+      text = text.substring(6).trim();
     }
     if (text.isEmpty || text.startsWith('-')) return null;
 
@@ -330,16 +347,24 @@ class QuickConnectService {
       if (parts.length != 2) return null;
       user = parts[0].trim();
       host = parts[1].trim();
+      if (user.isEmpty) return null;
     }
 
-    if (host.startsWith('[') && host.contains(']')) {
+    if (host.startsWith('[')) {
       final closeIdx = host.indexOf(']');
+      if (closeIdx <= 1) return null;
       final ipv6 = host.substring(1, closeIdx);
+      final parsedIp = InternetAddress.tryParse(ipv6);
+      if (parsedIp == null || parsedIp.type != InternetAddressType.IPv6) {
+        return null;
+      }
       final remainder = host.substring(closeIdx + 1).trim();
       host = ipv6;
       if (remainder.isNotEmpty) {
         if (!remainder.startsWith(':')) return null;
-        final parsedPort = int.tryParse(remainder.substring(1).trim());
+        final portStr = remainder.substring(1).trim();
+        if (!_digitsOnly.hasMatch(portStr)) return null;
+        final parsedPort = int.tryParse(portStr);
         if (parsedPort == null || parsedPort < 1 || parsedPort > 65535) {
           return null;
         }
@@ -348,17 +373,24 @@ class QuickConnectService {
     } else if (host.contains(':')) {
       final lastColon = host.lastIndexOf(':');
       if (host.indexOf(':') == lastColon) {
-        final parsedPort = int.tryParse(host.substring(lastColon + 1).trim());
+        final portStr = host.substring(lastColon + 1).trim();
+        if (!_digitsOnly.hasMatch(portStr)) return null;
+        final parsedPort = int.tryParse(portStr);
         if (parsedPort == null || parsedPort < 1 || parsedPort > 65535) {
           return null;
         }
         port = parsedPort;
         host = host.substring(0, lastColon).trim();
+      } else {
+        final parsedIp = InternetAddress.tryParse(host);
+        if (parsedIp == null || parsedIp.type != InternetAddressType.IPv6) {
+          return null;
+        }
       }
     }
 
     if (host.isEmpty ||
-        host.contains(RegExp(r'\s')) ||
+        host.contains(RegExp(r'[\s/\\?#]')) ||
         user.contains(RegExp(r'\s')) ||
         host.startsWith('-')) {
       return null;
@@ -366,7 +398,7 @@ class QuickConnectService {
 
     return HostDraft(
       host: host,
-      username: user.isEmpty ? 'root' : user,
+      username: user,
       port: port,
     );
   }

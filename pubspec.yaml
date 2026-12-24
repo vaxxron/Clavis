@@ -2,7 +2,7 @@ name: clavis
 description: "Fast, minimal, and secure desktop SSH, SFTP, and Tunnel manager built with Flutter."
 publish_to: 'none'
 
-version: 1.2.1+2
+version: 1.2.2+3
 
 environment:
   sdk: ^3.11.4

@@ -162,6 +162,9 @@ class KnownHostsService {
         .join(':');
   }
 
+  static String _normalizeRecord(String record) =>
+      record.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
   /// Checks if a stored record follows the modern "`type` `hex`" format.
   /// Old format records (utf8 decoded) return false and must be re-confirmed.
   static bool isRecordValid(String? record) {
@@ -217,15 +220,17 @@ class KnownHostsService {
     HostKeyPromptHandler? customPromptHandler,
   }) async {
     final cleanType = type.trim();
-    if (!_validTypeRegex.hasMatch(cleanType) || fingerprint.length < 2) {
+    if (!_validTypeRegex.hasMatch(cleanType) || fingerprint.length < 16) {
       onLog?.call('Отклонено: некорректный формат типа ключа или отпечатка сервера.');
       return false;
     }
 
+    final normPort = port <= 0 ? 22 : port;
     final hexString = formatFingerprint(fingerprint);
     final record = '$cleanType $hexString';
-    final key = normalizeHostPortKey(host, port);
-    final legacyKey = '${host.trim().toLowerCase()}:$port';
+    final normRecord = _normalizeRecord(record);
+    final key = normalizeHostPortKey(host, normPort);
+    final legacyKey = '${host.trim().toLowerCase()}:$normPort';
     final safeLogKey = _sanitizeForLog(key);
     final safePromptHost = _sanitizeForLog(host);
 
@@ -234,12 +239,19 @@ class KnownHostsService {
     // Phase 1: check known hosts under serialization lock (do NOT hold lock during UI prompt!)
     final initialCheck = await _serialized(() async {
       final known = await _loadKnownHostsUnlocked();
-      final existing = known[key] ?? known[legacyKey];
-      return existing;
+      final canonical = known[key];
+      if (canonical != null) return canonical;
+      final legacy = known[legacyKey];
+      if (legacy != null && _normalizeRecord(legacy) == normRecord && key != legacyKey) {
+        known.remove(legacyKey);
+        known[key] = record;
+        await _saveKnownHostsUnlocked(known);
+      }
+      return legacy;
     });
 
     if (initialCheck != null) {
-      if (initialCheck.trim().toLowerCase() == record.trim().toLowerCase()) {
+      if (_normalizeRecord(initialCheck) == normRecord) {
         return true;
       }
 
@@ -256,7 +268,7 @@ class KnownHostsService {
       final confirmed = await handler(
         HostKeyPromptData(
           host: safePromptHost,
-          port: port,
+          port: normPort,
           type: cleanType,
           fingerprintHex: hexString,
           isMismatch: isValidRecord,
@@ -269,13 +281,24 @@ class KnownHostsService {
         return false;
       }
 
-      // Phase 2: re-acquire lock and re-read before persisting
-      await _serialized(() async {
+      // Phase 2: re-acquire lock and verify no concurrent write changed the record
+      final saved = await _serialized(() async {
         final known = await _loadKnownHostsUnlocked();
-        known.remove(legacyKey);
+        final latest = known[key] ?? known[legacyKey];
+        if (latest != null &&
+            latest != initialCheck &&
+            _normalizeRecord(latest) != normRecord) {
+          return false;
+        }
+        if (key != legacyKey) known.remove(legacyKey);
         known[key] = record;
         await _saveKnownHostsUnlocked(known);
+        return true;
       });
+      if (!saved) {
+        onLog?.call('ВНИМАНИЕ: запись доверенного ключа изменилась параллельно ($safeLogKey).');
+        return false;
+      }
       onLog?.call('Новый отпечаток сервера принят пользователем: $cleanType $hexString');
       return true;
     }
@@ -288,7 +311,7 @@ class KnownHostsService {
     final confirmed = await handler(
       HostKeyPromptData(
         host: safePromptHost,
-        port: port,
+        port: normPort,
         type: cleanType,
         fingerprintHex: hexString,
         isMismatch: false,
@@ -301,11 +324,21 @@ class KnownHostsService {
       return false;
     }
 
-    await _serialized(() async {
+    final saved = await _serialized(() async {
       final known = await _loadKnownHostsUnlocked();
+      final latest = known[key] ?? known[legacyKey];
+      if (latest != null && _normalizeRecord(latest) != normRecord) {
+        return false;
+      }
+      if (key != legacyKey) known.remove(legacyKey);
       known[key] = record;
       await _saveKnownHostsUnlocked(known);
+      return true;
     });
+    if (!saved) {
+      onLog?.call('ВНИМАНИЕ: другой ключ уже сохранён для $safeLogKey.');
+      return false;
+    }
     onLog?.call('Отпечаток сервера сохранён в доверенные ($cleanType): $hexString');
     return true;
   }

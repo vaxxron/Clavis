@@ -10,15 +10,27 @@
 #include "flutter/generated_plugin_registrant.h"
 
 namespace {
-// Set the Windows history/sync exclusion before publishing the password, in
+bool SetZeroDwordFormat(UINT format) {
+  HGLOBAL marker = GlobalAlloc(GHND, sizeof(DWORD));
+  if (!marker) return false;
+  if (!SetClipboardData(format, marker)) {
+    GlobalFree(marker);
+    return false;
+  }
+  return true;
+}
+
+// Set Windows history/sync exclusion formats before publishing the password, in
 // one clipboard transaction. Never fall back to a normal copy on failure.
 bool SetPassword(HWND window, const std::string& text, DWORD* sequence) {
   if (text.empty() || text.size() > static_cast<size_t>(std::numeric_limits<int>::max()) ||
       text.find('\0') != std::string::npos) return false;
   const auto exclude = RegisterClipboardFormatW(L"ExcludeClipboardContentFromMonitorProcessing");
+  const auto allow_history = RegisterClipboardFormatW(L"CanIncludeInClipboardHistory");
+  const auto allow_cloud = RegisterClipboardFormatW(L"CanUploadToCloudClipboard");
   const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
       text.data(), static_cast<int>(text.size()), nullptr, 0);
-  if (!exclude || !count) return false;
+  if (!exclude || !allow_history || !allow_cloud || !count) return false;
   const SIZE_T bytes = (static_cast<SIZE_T>(count) + 1) * sizeof(wchar_t);
   HGLOBAL data = GlobalAlloc(GHND, bytes);
   if (!data) return false;
@@ -32,12 +44,12 @@ bool SetPassword(HWND window, const std::string& text, DWORD* sequence) {
   GlobalUnlock(data);
   bool ok = false;
   if (written == count && OpenClipboard(window)) {
-    HGLOBAL marker = GlobalAlloc(GHND, sizeof(DWORD));
-    if (marker && EmptyClipboard() && SetClipboardData(exclude, marker)) {
+    if (EmptyClipboard() &&
+        SetZeroDwordFormat(exclude) &&
+        SetZeroDwordFormat(allow_history) &&
+        SetZeroDwordFormat(allow_cloud)) {
       ok = SetClipboardData(CF_UNICODETEXT, data) != nullptr;
       if (ok) *sequence = GetClipboardSequenceNumber();
-    } else if (marker) {
-      GlobalFree(marker);
     }
     CloseClipboard();
   }
@@ -126,7 +138,10 @@ bool FlutterWindow::OnCreate() {
 
 void FlutterWindow::OnDestroy() {
   if (password_sequence_) {
-    ClearPassword(GetHandle(), *password_sequence_);
+    for (int attempt = 0; attempt < 5; ++attempt) {
+      if (ClearPassword(GetHandle(), *password_sequence_)) break;
+      Sleep(20);
+    }
     password_sequence_.reset();
   }
   if (flutter_controller_) {

@@ -239,7 +239,12 @@ class SftpService {
     int maxBytes = 64 * 1024 * 1024,
   }) async {
     if (_sftp == null) throw Exception('SFTP не подключен');
-    final file = await _sftp!.open(remotePath, mode: SftpFileOpenMode.read);
+    if (remotePath.contains('\u0000')) {
+      throw ArgumentError('Некорректный путь файла');
+    }
+    final file = await _sftp!
+        .open(remotePath, mode: SftpFileOpenMode.read)
+        .timeout(const Duration(seconds: 15));
     try {
       final stat = await file.stat().timeout(const Duration(seconds: 10));
       if ((stat.size ?? 0) > maxBytes) {
@@ -266,19 +271,25 @@ class SftpService {
     int maxBytes = 2 * 1024 * 1024,
   }) async {
     if (_sftp == null) throw Exception('SFTP не подключен');
-    final file = await _sftp!.open(remotePath, mode: SftpFileOpenMode.read);
+    if (remotePath.contains('\u0000')) {
+      throw ArgumentError('Некорректный путь файла');
+    }
+    final limitMb = (maxBytes / (1024 * 1024)).toStringAsFixed(maxBytes % (1024 * 1024) == 0 ? 0 : 1);
+    final file = await _sftp!
+        .open(remotePath, mode: SftpFileOpenMode.read)
+        .timeout(const Duration(seconds: 15));
     try {
       final stat = await file.stat().timeout(const Duration(seconds: 10));
       if ((stat.size ?? 0) > maxBytes) {
         throw Exception(
-          'Файл слишком велик (${(stat.size! / (1024 * 1024)).toStringAsFixed(1)} МБ). Текстовый редактор поддерживает файлы до 2 МБ.',
+          'Файл слишком велик (${(stat.size! / (1024 * 1024)).toStringAsFixed(1)} МБ). Текстовый редактор поддерживает файлы до $limitMb МБ.',
         );
       }
 
       final bytes = await file.readBytes(length: maxBytes + 1).timeout(const Duration(seconds: 20));
       if (bytes.length > maxBytes) {
         throw Exception(
-          'Файл превышает лимит текстового редактора (2 МБ).',
+          'Файл превышает лимит текстового редактора ($limitMb МБ).',
         );
       }
 
@@ -322,7 +333,10 @@ class SftpService {
     try {
       await _sftp!.rename(tempPath, targetPath).timeout(const Duration(seconds: 10));
       return;
-    } catch (_) {}
+    } on SftpStatusError catch (e) {
+      // Do not fall back to backup-and-swap on permission denied (SSH_FX_PERMISSION_DENIED = 3).
+      if (e.code == 3) rethrow;
+    }
 
     // Safe backup-and-swap so original file is never deleted before new file is in place
     final backupPath = '$targetPath.clavis_bak_${_randomToken()}';
@@ -340,13 +354,24 @@ class SftpService {
     } catch (_) {}
   }
 
-  Future<void> writeTextFile(String remotePath, String content) async {
+  Future<void> writeTextFile(
+    String remotePath,
+    String content, {
+    int maxBytes = 10 * 1024 * 1024,
+  }) async {
     if (_sftp == null) throw Exception('SFTP не подключен');
     if (remotePath.contains('\u0000')) {
       throw ArgumentError('Некорректный путь файла');
     }
+    final encoded = Uint8List.fromList(utf8.encode(content));
+    if (encoded.length > maxBytes) {
+      throw ArgumentError(
+        'Размер текста превышает допустимый лимит (${maxBytes ~/ (1024 * 1024)} МБ)',
+      );
+    }
 
     bool existedBefore = false;
+    SftpFileMode? existingMode;
     try {
       final st = await _sftp!
           .stat(remotePath, followLink: false)
@@ -355,6 +380,7 @@ class SftpService {
         throw StateError('Запись в символическую ссылку запрещена');
       }
       existedBefore = true;
+      existingMode = st.mode;
     } catch (e) {
       if (_isNoSuchFileError(e)) {
         existedBefore = false;
@@ -375,11 +401,15 @@ class SftpService {
         .timeout(const Duration(seconds: 15));
     bool closed = false;
     try {
-      await file
-          .writeBytes(Uint8List.fromList(utf8.encode(content)))
-          .timeout(const Duration(seconds: 30));
+      await file.writeBytes(encoded).timeout(const Duration(seconds: 30));
       await file.close().timeout(const Duration(seconds: 5));
       closed = true;
+      if (existingMode != null) {
+        // Preserve POSIX permissions/executable bit before replacing the original file.
+        await _sftp!
+            .setStat(targetTempPath, SftpFileAttrs(mode: existingMode))
+            .timeout(const Duration(seconds: 10));
+      }
       await _atomicReplaceRemote(targetTempPath, remotePath, existedBefore);
     } catch (_) {
       if (!closed) {
@@ -401,7 +431,7 @@ class SftpService {
     SftpCancellationToken? cancelToken,
   }) async {
     if (_sftp == null) throw Exception('SFTP не подключен');
-    if (cancelToken?.isCancelled == true) return;
+    if (cancelToken?.isCancelled == true) throw Exception('Загрузка отменена');
     if (remotePath.contains('\u0000') || localPath.contains('\u0000')) {
       throw ArgumentError('Некорректный удалённый путь');
     }
@@ -413,6 +443,7 @@ class SftpService {
     final totalBytes = await localFile.length();
 
     bool existedBefore = false;
+    SftpFileMode? existingMode;
     try {
       final st = await _sftp!
           .stat(remotePath, followLink: false)
@@ -421,6 +452,7 @@ class SftpService {
         throw StateError('Загрузка поверх символической ссылки запрещена');
       }
       existedBefore = true;
+      existingMode = st.mode;
     } catch (e) {
       if (_isNoSuchFileError(e)) {
         existedBefore = false;
@@ -498,6 +530,12 @@ class SftpService {
       closed = true;
 
       if (cancelToken?.isCancelled == true) throw Exception('Загрузка отменена');
+      if (existingMode != null) {
+        // Preserve POSIX permissions/executable bit before replacing the original file.
+        await _sftp!
+            .setStat(targetTempPath, SftpFileAttrs(mode: existingMode))
+            .timeout(const Duration(seconds: 10));
+      }
       await _atomicReplaceRemote(targetTempPath, remotePath, existedBefore);
     } catch (e) {
       if (!closed) {
@@ -521,8 +559,8 @@ class SftpService {
     SftpCancellationToken? cancelToken,
   }) async {
     if (_sftp == null) throw Exception('SFTP не подключен');
-    if (cancelToken?.isCancelled == true) return;
-    if (remoteDirPath.contains('\u0000')) {
+    if (cancelToken?.isCancelled == true) throw Exception('Загрузка отменена');
+    if (remoteDirPath.trim().isEmpty || remoteDirPath.contains('\u0000')) {
       throw ArgumentError('Некорректный удалённый путь');
     }
 
@@ -549,18 +587,30 @@ class SftpService {
     }
 
     await ensureDirectory(cleanRemoteRoot);
-    if (cancelToken?.isCancelled == true) return;
-    final entities = await localDir.list(recursive: true, followLinks: false).toList();
+    if (cancelToken?.isCancelled == true) throw Exception('Загрузка отменена');
+    const maxEntries = 50000;
+    final entities = <FileSystemEntity>[];
+    await for (final entity in localDir.list(recursive: true, followLinks: false)) {
+      if (cancelToken?.isCancelled == true) throw Exception('Загрузка отменена');
+      if (entities.length >= maxEntries) {
+        throw StateError('Папка содержит слишком много файлов (максимум $maxEntries)');
+      }
+      entities.add(entity);
+    }
     final dirs = entities.whereType<Directory>().toList();
     final files = entities.whereType<File>().toList();
+
+    List<String> relativeSegments(String childPath) {
+      final rel = p.relative(childPath, from: localDirPath);
+      return p.split(rel).where((s) => s.isNotEmpty).toList();
+    }
 
     // Create remote directories preserving hierarchy
     dirs.sort((a, b) => a.path.length.compareTo(b.path.length));
     for (final dir in dirs) {
-      if (cancelToken?.isCancelled == true) return;
-      final relative = p.relative(dir.path, from: localDirPath).replaceAll('\\', '/');
-      final segs = relative.split('/').where((s) => s.isNotEmpty).toList();
-      if (segs.any((s) => s == '..' || s == '.' || s.contains('\u0000'))) continue;
+      if (cancelToken?.isCancelled == true) throw Exception('Загрузка отменена');
+      final segs = relativeSegments(dir.path);
+      if (segs.any((s) => s == '..' || s == '.' || s.contains('\u0000') || s.contains('/'))) continue;
       final targetRemoteDir = '$cleanRemoteRoot/${segs.join('/')}';
       await ensureDirectory(targetRemoteDir);
     }
@@ -568,11 +618,10 @@ class SftpService {
     // Upload each file
     final totalFiles = files.length;
     for (int i = 0; i < files.length; i++) {
-      if (cancelToken?.isCancelled == true) break;
+      if (cancelToken?.isCancelled == true) throw Exception('Загрузка отменена');
       final f = files[i];
-      final relative = p.relative(f.path, from: localDirPath).replaceAll('\\', '/');
-      final segs = relative.split('/').where((s) => s.isNotEmpty).toList();
-      if (segs.any((s) => s == '..' || s == '.' || s.contains('\u0000'))) continue;
+      final segs = relativeSegments(f.path);
+      if (segs.any((s) => s == '..' || s == '.' || s.contains('\u0000') || s.contains('/'))) continue;
       final targetRemoteFile = '$cleanRemoteRoot/${segs.join('/')}';
       await uploadFile(
         f.path,
@@ -592,7 +641,7 @@ class SftpService {
     SftpCancellationToken? cancelToken,
   }) async {
     if (_sftp == null) throw Exception('SFTP не подключен');
-    if (cancelToken?.isCancelled == true) return;
+    if (cancelToken?.isCancelled == true) throw Exception('Скачивание отменено');
     if (remotePath.contains('\u0000') || localPath.contains('\u0000')) {
       throw ArgumentError('Некорректный путь файла');
     }
@@ -604,13 +653,17 @@ class SftpService {
     try {
       final stat = await file.stat().timeout(const Duration(seconds: 10));
       final totalBytes = stat.size ?? 0;
+      const maxDownloadBytes = 10 * 1024 * 1024 * 1024; // 10 GiB safety cap
 
       final localTempPath = '$localPath.clavis_tmp_${_randomToken()}';
       final tempFile = File(localTempPath);
-      final raf = await tempFile.open(mode: FileMode.writeOnly);
+      await tempFile.create(exclusive: true);
+      RandomAccessFile? raf;
 
       int bytesRead = 0;
+      bool success = false;
       try {
+        raf = await tempFile.open(mode: FileMode.writeOnly);
         int lastReportTime = 0;
 
         await for (final chunk in file
@@ -620,10 +673,13 @@ class SftpService {
             )
             .timeout(const Duration(seconds: 60))) {
           if (cancelToken?.isCancelled == true) {
-            break;
+            throw Exception('Скачивание отменено');
+          }
+          bytesRead += chunk.length;
+          if (bytesRead > maxDownloadBytes || (totalBytes > 0 && bytesRead > totalBytes)) {
+            throw Exception('Размер скачиваемого файла превышает допустимый предел');
           }
           await raf.writeFrom(chunk);
-          bytesRead += chunk.length;
 
           final now = DateTime.now().millisecondsSinceEpoch;
           if (bytesRead == totalBytes || now - lastReportTime >= 50) {
@@ -632,33 +688,19 @@ class SftpService {
           }
         }
         await raf.flush();
-      } catch (_) {
-        await raf.close();
-        if (await tempFile.exists()) {
+        if (totalBytes > 0 && bytesRead != totalBytes) {
+          throw Exception('Неполная загрузка файла ($bytesRead/$totalBytes байт)');
+        }
+        success = true;
+      } finally {
+        try {
+          await raf?.close();
+        } catch (_) {}
+        if (!success) {
           try {
-            await tempFile.delete();
+            if (await tempFile.exists()) await tempFile.delete();
           } catch (_) {}
         }
-        rethrow;
-      }
-      await raf.close();
-
-      if (cancelToken?.isCancelled == true) {
-        if (await tempFile.exists()) {
-          try {
-            await tempFile.delete();
-          } catch (_) {}
-        }
-        throw Exception('Скачивание отменено');
-      }
-
-      if (totalBytes > 0 && bytesRead != totalBytes) {
-        if (await tempFile.exists()) {
-          try {
-            await tempFile.delete();
-          } catch (_) {}
-        }
-        throw Exception('Неполная загрузка файла ($bytesRead/$totalBytes байт)');
       }
 
       // Atomic replace without touching pre-existing localPath on error/cancel
@@ -681,7 +723,7 @@ class SftpService {
     if (oldPath.contains('\u0000') || newPath.contains('\u0000')) {
       throw ArgumentError('Некорректный путь файла');
     }
-    if (isCriticalOrRootPath(oldPath)) {
+    if (isCriticalOrRootPath(oldPath) || isCriticalOrRootPath(newPath)) {
       throw ArgumentError('Переименование корневой или системной директории запрещено');
     }
     await _sftp!.rename(oldPath, newPath).timeout(const Duration(seconds: 15));
@@ -704,9 +746,7 @@ class SftpService {
   }
 
   static String sanitizeFileName(String name) {
-    var clean = name
-        .replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '')
-        .replaceAll(RegExp(r'[\u200E\u200F\u202A-\u202E\u2066-\u2069]'), '');
+    var clean = name.replaceAll(_unsafeComponentChars, '');
     clean = clean.replaceAll('\\', '/');
     clean = clean.split('/').last;
     clean = clean.replaceAll(RegExp(r'^\.+'), '');
@@ -734,6 +774,9 @@ class SftpService {
   }
 
   static String renamedPath(String path, String newName) {
+    if (!_isSafePathComponent(newName)) {
+      throw ArgumentError('Некорректное имя файла');
+    }
     final slash = path.lastIndexOf('/');
     return slash < 0 ? newName : '${path.substring(0, slash + 1)}$newName';
   }

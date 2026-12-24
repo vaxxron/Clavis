@@ -44,11 +44,12 @@ class KeyService {
       throw ArgumentError('Парольная фраза содержит недопустимый нулевой символ');
     }
 
-    final pipeSecret = Platform.isLinux && passphrase != null && passphrase.isNotEmpty;
-    if (pipeSecret &&
+    final hasPassphrase = passphrase != null && passphrase.isNotEmpty;
+    if (hasPassphrase &&
         (passphrase.contains(RegExp(r'[\r\n]')) || utf8.encode(passphrase).length > 1023)) {
       throw ArgumentError('Парольная фраза должна быть одной строкой до 1023 байт.');
     }
+    final pipeSecret = Platform.isLinux && hasPassphrase;
 
     final tempDir = await Directory.systemTemp.createTemp('clavis_key_');
     final keyPath = '${tempDir.path}${Platform.pathSeparator}key_${DateTime.now().millisecondsSinceEpoch}';
@@ -85,8 +86,14 @@ class KeyService {
         if (pipeSecret) {
           // Avoid placing the passphrase in /proc/.../cmdline. Detach from
           // the terminal so OpenSSH uses the pipe for both prompts.
+          final setsidPath = File('/usr/bin/setsid').existsSync()
+              ? '/usr/bin/setsid'
+              : (File('/bin/setsid').existsSync() ? '/bin/setsid' : null);
+          if (setsidPath == null) {
+            throw const ProcessException('setsid', [], 'Утилита setsid не найдена');
+          }
           final child = await Process.start(
-            '/usr/bin/setsid',
+            setsidPath,
             ['--wait', executable, ...args],
             environment: const {'SSH_ASKPASS_REQUIRE': 'never', 'DISPLAY': '', 'WAYLAND_DISPLAY': ''},
           );
@@ -101,9 +108,12 @@ class KeyService {
             rethrow;
           }
         } else {
-          exitCode = (await Process.run(executable, args)).exitCode;
+          exitCode = (await Process.run(executable, args).timeout(const Duration(seconds: 60))).exitCode;
         }
-      } on ProcessException {
+      } on ProcessException catch (pe) {
+        if (pe.executable == 'setsid') {
+          throw Exception('Для безопасной генерации ключа с паролем требуется утилита setsid (util-linux).');
+        }
         throw Exception('Утилита ssh-keygen не найдена. Убедитесь, что OpenSSH установлен и добавлен в PATH.');
       }
 
@@ -113,7 +123,7 @@ class KeyService {
       }
 
       final privateKey = await File(keyPath).readAsString();
-      if (pipeSecret && !SSHKeyPair.isEncryptedPem(privateKey)) {
+      if (hasPassphrase && !SSHKeyPair.isEncryptedPem(privateKey)) {
         throw StateError('Не удалось защитить ключ парольной фразой.');
       }
       final publicKey = await File('$keyPath.pub').readAsString();
@@ -127,18 +137,22 @@ class KeyService {
         passphrase: passphrase,
       );
     } finally {
-      // Securely wipe sensitive key files from disk before removing directory
+      // Securely wipe each sensitive key file independently before removing tempDir.
       try {
         final privFile = File(keyPath);
         if (await privFile.exists()) {
           final len = await privFile.length();
           await privFile.writeAsBytes(Uint8List(len), flush: true);
         }
+      } catch (_) {}
+      try {
         final pubFile = File('$keyPath.pub');
         if (await pubFile.exists()) {
           final len = await pubFile.length();
           await pubFile.writeAsBytes(Uint8List(len), flush: true);
         }
+      } catch (_) {}
+      try {
         if (await tempDir.exists()) {
           await tempDir.delete(recursive: true);
         }
@@ -164,20 +178,22 @@ class KeyService {
     final sshDir = Directory(sshDirPath);
 
     final List<File> keys = [];
-    final files = sshDir.listSync(followLinks: false);
-    for (final f in files) {
-      if (f is File &&
-          f.path.toLowerCase().endsWith('.pub') &&
-          FileSystemEntity.typeSync(f.path, followLinks: false) == FileSystemEntityType.file) {
-        keys.add(f);
+    try {
+      final files = sshDir.listSync(followLinks: false);
+      for (final f in files) {
+        if (f is File &&
+            f.path.toLowerCase().endsWith('.pub') &&
+            FileSystemEntity.typeSync(f.path, followLinks: false) == FileSystemEntityType.file) {
+          keys.add(f);
+        }
       }
-    }
+    } catch (_) {}
     return keys;
   }
 
   /// Locates the system .ssh directory.
   static Directory? getSshDirectory() {
-    final userHome = Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
+    final userHome = Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
     if (userHome == null || userHome.isEmpty || _isUncPath(userHome)) return null;
     final sshDirPath = '$userHome${Platform.pathSeparator}.ssh';
     if (FileSystemEntity.typeSync(sshDirPath, followLinks: false) != FileSystemEntityType.directory) {
@@ -225,18 +241,11 @@ class KeyService {
           if (entity.lengthSync() > 65536) continue;
           final content = entity.readAsStringSync();
           final trimmed = content.trim();
-          if (!trimmed.contains('PRIVATE KEY-----')) {
+          final headerMatch = RegExp(
+            r'^-----BEGIN ([A-Z0-9 ]+PRIVATE KEY)-----[\r\n]+[\s\S]+[\r\n]+-----END \1-----$',
+          ).firstMatch(trimmed);
+          if (headerMatch == null) {
             continue;
-          }
-
-          String detectedType = 'ed25519';
-          final upper = trimmed.toUpperCase();
-          if (upper.contains('RSA')) {
-            detectedType = 'rsa';
-          } else if (upper.contains('ECDSA')) {
-            detectedType = 'ecdsa';
-          } else if (upper.contains('ED25519')) {
-            detectedType = 'ed25519';
           }
 
           String pubKey = '';
@@ -246,7 +255,40 @@ class KeyService {
                   FileSystemEntityType.file &&
               pubFile.lengthSync() <= 16384) {
             pubKey = pubFile.readAsStringSync().trim();
+          }
+
+          final headerLabel = headerMatch.group(1)!.toUpperCase();
+          String detectedType = 'ed25519';
+          final pubLower = pubKey.toLowerCase();
+          if (pubLower.startsWith('ssh-rsa')) {
+            detectedType = 'rsa';
+          } else if (pubLower.startsWith('ecdsa-')) {
+            detectedType = 'ecdsa';
+          } else if (pubLower.startsWith('ssh-ed25519')) {
+            detectedType = 'ed25519';
+          } else if (headerLabel.startsWith('RSA ')) {
+            detectedType = 'rsa';
+          } else if (headerLabel.startsWith('EC ')) {
+            detectedType = 'ecdsa';
+          } else if (headerLabel.startsWith('ED25519')) {
+            detectedType = 'ed25519';
           } else {
+            try {
+              final pairs = SSHKeyPair.fromPem(trimmed);
+              if (pairs.isNotEmpty) {
+                final pairType = pairs.first.runtimeType.toString().toLowerCase();
+                if (pairType.contains('rsa')) {
+                  detectedType = 'rsa';
+                } else if (pairType.contains('ecdsa')) {
+                  detectedType = 'ecdsa';
+                } else if (pairType.contains('ed25519')) {
+                  detectedType = 'ed25519';
+                }
+              }
+            } catch (_) {}
+          }
+
+          if (pubKey.isEmpty) {
             pubKey = 'ssh-$detectedType (imported from $fileName)';
           }
 
@@ -277,15 +319,20 @@ class KeyService {
     final keys = keysToImport ?? await discoverLocalSshKeys();
     if (keys.isEmpty) return 0;
 
+    String normalizePem(String pem) =>
+        pem.replaceAll('\r\n', '\n').replaceAll('\r', '\n').trim();
+
     final existingKeys = await StorageService.loadKeys();
-    final existingPrivateSet = existingKeys.map((k) => k.privateKey.trim()).toSet();
+    final existingPrivateSet = existingKeys.map((k) => normalizePem(k.privateKey)).toSet();
     final existingNames = existingKeys.map((k) => k.name.toLowerCase()).toSet();
 
     int importedCount = 0;
     for (final disc in keys) {
-      if (existingPrivateSet.contains(disc.privateKey.trim())) {
+      final normPriv = normalizePem(disc.privateKey);
+      if (existingPrivateSet.contains(normPriv)) {
         continue;
       }
+      existingPrivateSet.add(normPriv);
       String targetName = disc.name;
       int suffix = 1;
       while (existingNames.contains(targetName.toLowerCase())) {

@@ -209,6 +209,7 @@ class RootAuthGate extends StatefulWidget {
 class _RootAuthGateState extends State<RootAuthGate> {
   AppAuthState _state = AppAuthState.loading;
   bool _openAddHostOnUnlock = false;
+  bool _isCorruptedDialogOpen = false;
 
   @override
   void initState() {
@@ -219,15 +220,21 @@ class _RootAuthGateState extends State<RootAuthGate> {
 
   void _showVaultCorruptedDialog() {
     final ctx = ClavisApp.navigatorKey.currentContext;
-    if (ctx != null && mounted) {
-      VaultCorruptedDialog.show(
-        ctx,
-        onResetConfirmed: () async {
+    if (ctx == null || !mounted || _isCorruptedDialogOpen) return;
+    _isCorruptedDialogOpen = true;
+    VaultCorruptedDialog.show(
+      ctx,
+      onResetConfirmed: () async {
+        try {
           await StorageService.clearAll();
           if (mounted) setState(() => _state = AppAuthState.onboarding);
-        },
-      );
-    }
+        } catch (e) {
+          debugPrint('[RootAuthGate] Vault reset failed: ${e.runtimeType}');
+        }
+      },
+    ).whenComplete(() {
+      _isCorruptedDialogOpen = false;
+    });
   }
 
   @override

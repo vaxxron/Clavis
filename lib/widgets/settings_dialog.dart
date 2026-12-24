@@ -730,6 +730,9 @@ class _SettingsViewState extends State<SettingsView> {
             child: TextField(
               controller: controller,
               obscureText: isObscured,
+              autocorrect: false,
+              enableSuggestions: false,
+              maxLength: 256,
               cursorColor: ClavisTheme.fg,
               textInputAction: textInputAction,
               onChanged: onChanged,
@@ -738,6 +741,7 @@ class _SettingsViewState extends State<SettingsView> {
               decoration: InputDecoration(
                 border: InputBorder.none,
                 isDense: true,
+                counterText: '',
                 hintText: '••••••••',
                 hintStyle: TextStyle(color: ClavisTheme.text3, fontSize: 13),
               ),

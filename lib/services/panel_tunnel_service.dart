@@ -9,6 +9,10 @@ import '../services/known_hosts_service.dart';
 class PanelTunnelService {
   static const int _maxBtOutputBytes = 65536;
   static const int _maxConcurrentConnections = 64;
+  static const Duration _connectTimeout = Duration(seconds: 10);
+  static const Duration _authTimeout = Duration(seconds: 15);
+  static const Duration _execTimeout = Duration(seconds: 10);
+  static const Duration _forwardTimeout = Duration(seconds: 10);
 
   ServerSocket? _serverSocket;
   SSHClient? _client;
@@ -32,8 +36,11 @@ class PanelTunnelService {
       socket = await SSHSocket.connect(
         host.host,
         host.port,
-        timeout: const Duration(seconds: 10),
+        timeout: _connectTimeout,
       );
+      final hasExplicitKey = host.authType == SshAuthType.privateKey &&
+          host.privateKey != null &&
+          host.privateKey!.isNotEmpty;
       client = SSHClient(
         socket,
         username: host.username,
@@ -51,7 +58,7 @@ class PanelTunnelService {
             fingerprint: fingerprint,
           );
         },
-        identities: host.privateKey != null && host.privateKey!.isNotEmpty
+        identities: hasExplicitKey
             ? [
                 ...SSHKeyPair.fromPem(
                   host.privateKey!,
@@ -60,7 +67,7 @@ class PanelTunnelService {
               ]
             : null,
       );
-      await client.authenticated;
+      await client.authenticated.timeout(_authTimeout);
       return client;
     } catch (_) {
       try {
@@ -89,15 +96,20 @@ class PanelTunnelService {
     }
 
     StreamSubscription<List<int>>? sub;
+    StreamSubscription<List<int>>? errSub;
     try {
-      final session = await client.execute('bt default 2>&1');
-      final buffer = StringBuffer();
+      final session = await client.execute('bt default 2>&1').timeout(_execTimeout);
+      final bytes = <int>[];
+      errSub = session.stderr.listen((_) {});
       sub = session.stdout.listen((data) {
-        if (buffer.length < _maxBtOutputBytes) {
-          final remaining = _maxBtOutputBytes - buffer.length;
-          final decoded = utf8.decode(data, allowMalformed: true);
-          buffer.write(decoded.length > remaining ? decoded.substring(0, remaining) : decoded);
-          if (buffer.length >= _maxBtOutputBytes) {
+        if (bytes.length < _maxBtOutputBytes) {
+          final remaining = _maxBtOutputBytes - bytes.length;
+          if (data.length > remaining) {
+            bytes.addAll(data.take(remaining));
+          } else {
+            bytes.addAll(data);
+          }
+          if (bytes.length >= _maxBtOutputBytes) {
             try {
               session.close();
             } catch (_) {}
@@ -105,13 +117,16 @@ class PanelTunnelService {
         }
       });
 
-      await session.done.timeout(const Duration(seconds: 10), onTimeout: () {
+      await session.done.timeout(_execTimeout, onTimeout: () {
         session.close();
       });
-      return buffer.toString();
+      return utf8.decode(bytes, allowMalformed: true);
     } finally {
       try {
         await sub?.cancel();
+      } catch (_) {}
+      try {
+        await errSub?.cancel();
       } catch (_) {}
       if (ownsClient) {
         try {
@@ -158,15 +173,17 @@ class PanelTunnelService {
     _ownsClient = localOwnsClient;
 
     // Monitor client disconnect
-    localClient.done.then((_) {
+    localClient.done.then((_) async {
       if (currentGen == _startGeneration && _client == localClient) {
-        onTunnelError?.call();
-        stop();
+        final cb = onTunnelError;
+        await stop();
+        cb?.call();
       }
-    }).catchError((_) {
+    }).catchError((_) async {
       if (currentGen == _startGeneration && _client == localClient) {
-        onTunnelError?.call();
-        stop();
+        final cb = onTunnelError;
+        await stop();
+        cb?.call();
       }
     });
 
@@ -200,6 +217,7 @@ class PanelTunnelService {
           return;
         }
         _clientSockets.add(clientSocket);
+        SSHForwardChannel? forward;
         try {
           if (_client == null || _client!.isClosed || _startGeneration != currentGen) {
             _clientSockets.remove(clientSocket);
@@ -207,20 +225,22 @@ class PanelTunnelService {
             return;
           }
 
-          SSHForwardChannel forward;
           try {
             forward = await _client!
                 .forwardLocal('127.0.0.1', remotePort)
-                .timeout(const Duration(seconds: 10));
-          } catch (_) {
-            if (_startGeneration != currentGen) rethrow;
-            // Fallback to localhost if 127.0.0.1 is rejected by remote sshd
+                .timeout(_forwardTimeout);
+          } catch (firstErr) {
+            if (_startGeneration != currentGen || firstErr is TimeoutException) {
+              onForwardError?.call(remotePort, firstErr.runtimeType.toString());
+              rethrow;
+            }
+            // Fallback to localhost only when 127.0.0.1 is explicitly rejected by remote sshd.
             try {
               forward = await _client!
                   .forwardLocal('localhost', remotePort)
-                  .timeout(const Duration(seconds: 10));
+                  .timeout(_forwardTimeout);
             } catch (err) {
-              onForwardError?.call(remotePort, err.toString());
+              onForwardError?.call(remotePort, err.runtimeType.toString());
               rethrow;
             }
           }
@@ -236,63 +256,54 @@ class PanelTunnelService {
           }
           _forwardChannels.add(forward);
 
-          StreamSubscription? subForward;
-          StreamSubscription? subClient;
-
+          bool cleaned = false;
           void cleanup() {
-            subForward?.cancel();
-            subClient?.cancel();
+            if (cleaned) return;
+            cleaned = true;
             try {
               clientSocket.destroy();
             } catch (_) {}
             try {
-              forward.sink.close();
+              forward?.sink.close();
             } catch (_) {}
             _clientSockets.remove(clientSocket);
             _forwardChannels.remove(forward);
           }
 
-          subForward = forward.stream.listen(
-            (data) {
-              try {
-                clientSocket.add(data);
-              } catch (_) {
-                cleanup();
-              }
-            },
-            onError: (_) => cleanup(),
-            onDone: () => cleanup(),
-            cancelOnError: true,
-          );
-
-          subClient = clientSocket.listen(
-            (data) {
-              try {
-                forward.sink.add(data);
-              } catch (_) {
-                cleanup();
-              }
-            },
-            onError: (_) => cleanup(),
-            onDone: () => cleanup(),
-            cancelOnError: true,
-          );
+          // addStream provides native pause/resume backpressure on both directions.
+          final outPipe = clientSocket
+              .addStream(forward.stream)
+              .then((_) {}, onError: (_) {})
+              .whenComplete(cleanup);
+          final inPipe = forward.sink
+              .addStream(clientSocket)
+              .then((_) {}, onError: (_) {})
+              .whenComplete(cleanup);
+          await Future.wait([outPipe, inPipe]);
         } catch (_) {
           _clientSockets.remove(clientSocket);
+          if (forward != null) {
+            _forwardChannels.remove(forward);
+            try {
+              forward.sink.close();
+            } catch (_) {}
+          }
           try {
             clientSocket.destroy();
           } catch (_) {}
         }
       },
-      onError: (_) {
+      onError: (_) async {
         if (currentGen != _startGeneration) return;
-        onTunnelError?.call();
-        stop();
+        final cb = onTunnelError;
+        await stop();
+        cb?.call();
       },
-      onDone: () {
+      onDone: () async {
         if (currentGen != _startGeneration) return;
-        onTunnelClosed?.call();
-        stop();
+        final cb = onTunnelClosed;
+        await stop();
+        cb?.call();
       },
     );
 
@@ -301,8 +312,13 @@ class PanelTunnelService {
 
   /// Cleanly closes all client sockets, forwarded channels, server sockets,
   /// and any client connection owned by this service.
-  Future<void> stop() async {
+  Future<void> stop({bool clearCallbacks = false}) async {
     _startGeneration++;
+    if (clearCallbacks) {
+      onTunnelError = null;
+      onTunnelClosed = null;
+      onForwardError = null;
+    }
     for (final s in List.of(_clientSockets)) {
       try {
         s.destroy();

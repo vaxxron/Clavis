@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import '../models/ssh_host.dart';
+import 'known_hosts_service.dart';
 import 'storage_service.dart';
 
 class SshConfigEntry {
@@ -180,32 +181,44 @@ class SshConfigService {
     return trimmed;
   }
 
+  static bool _isValidConfigToken(String val) =>
+      val.isNotEmpty &&
+      !val.startsWith('-') &&
+      !RegExp(r'[\s\x00-\x1F\x7F]').hasMatch(val);
+
   static List<SshConfigEntry> parseConfigContent(String content) {
-    final entries = <SshConfigEntry>[];
+    final blocks = <String, ({String? hostName, String? user, int? port, String? identityFile})>{};
+    final order = <String>[];
     final lines = content.split(RegExp(r'\r?\n'));
 
-    String? currentHostAlias;
+    List<String> currentAliases = const [];
     String? currentHostName;
     String? currentUser;
     int? currentPort;
     String? currentIdentityFile;
 
     void saveCurrent() {
-      if (currentHostAlias != null && currentHostAlias!.isNotEmpty) {
-        // Skip wildcards and negated patterns
-        if (!currentHostAlias!.contains('*') &&
-            !currentHostAlias!.contains('?') &&
-            !currentHostAlias!.startsWith('!')) {
-          entries.add(SshConfigEntry(
-            hostAlias: currentHostAlias!,
-            hostName: currentHostName ?? currentHostAlias!,
-            username: currentUser ?? 'root',
-            port: currentPort ?? 22,
+      for (final alias in currentAliases) {
+        final prev = blocks[alias];
+        if (prev == null) {
+          order.add(alias);
+          blocks[alias] = (
+            hostName: currentHostName,
+            user: currentUser,
+            port: currentPort,
             identityFile: currentIdentityFile,
-          ));
+          );
+        } else {
+          // OpenSSH uses first-match-wins across duplicate Host blocks.
+          blocks[alias] = (
+            hostName: prev.hostName ?? currentHostName,
+            user: prev.user ?? currentUser,
+            port: prev.port ?? currentPort,
+            identityFile: prev.identityFile ?? currentIdentityFile,
+          );
         }
       }
-      currentHostAlias = null;
+      currentAliases = const [];
       currentHostName = null;
       currentUser = null;
       currentPort = null;
@@ -224,34 +237,55 @@ class SshConfigService {
 
       if (key == 'host') {
         saveCurrent();
-        final aliases = val.split(RegExp(r'\s+'));
-        final validAliases = aliases
-            .where((a) => !a.contains('*') && !a.contains('?') && !a.startsWith('!'))
+        final aliases = val
+            .split(RegExp(r'\s+'))
+            .map(_unquoteValue)
+            .where((a) =>
+                a.isNotEmpty &&
+                !a.contains('*') &&
+                !a.contains('?') &&
+                !a.startsWith('!'))
             .toList();
-        if (validAliases.isNotEmpty) {
-          currentHostAlias = validAliases.first;
-        }
+        currentAliases = aliases;
       } else if (key == 'match') {
         // Terminate previous Host block so Match directives do not bleed into it
         saveCurrent();
-      } else if (currentHostAlias != null) {
+      } else if (currentAliases.isNotEmpty) {
         if (key == 'hostname') {
-          currentHostName = _unquoteValue(val);
+          final parsed = _unquoteValue(val);
+          if (currentHostName == null && _isValidConfigToken(parsed)) {
+            currentHostName = parsed;
+          }
         } else if (key == 'user') {
-          currentUser = _unquoteValue(val);
+          final parsed = _unquoteValue(val);
+          if (currentUser == null && _isValidConfigToken(parsed)) {
+            currentUser = parsed;
+          }
         } else if (key == 'port') {
           final parsed = int.tryParse(_unquoteValue(val));
-          if (parsed != null && parsed >= 1 && parsed <= 65535) {
+          if (currentPort == null && parsed != null && parsed >= 1 && parsed <= 65535) {
             currentPort = parsed;
           }
         } else if (key == 'identityfile') {
-          currentIdentityFile = _unquoteValue(val);
+          final parsed = _unquoteValue(val);
+          if (currentIdentityFile == null && parsed.isNotEmpty) {
+            currentIdentityFile = parsed;
+          }
         }
       }
     }
 
     saveCurrent();
-    return entries;
+    return order.map((alias) {
+      final b = blocks[alias]!;
+      return SshConfigEntry(
+        hostAlias: alias,
+        hostName: b.hostName ?? alias,
+        username: b.user ?? 'root',
+        port: b.port ?? 22,
+        identityFile: b.identityFile,
+      );
+    }).toList();
   }
 
   /// Bulk imports config entries into Clavis encrypted storage.
@@ -263,13 +297,13 @@ class SshConfigService {
     final existingHosts = await StorageService.loadHosts();
     final existingMap = <String, SshHost>{};
     for (final h in existingHosts) {
-      final key = '${h.username.trim()}@${h.host.trim().toLowerCase()}:${h.port <= 0 ? 22 : h.port}';
+      final key = '${h.username.trim()}@${KnownHostsService.normalizeHostPortKey(h.host, h.port)}';
       existingMap[key] = h;
     }
 
     int count = 0;
     for (final entry in toImport) {
-      final key = '${entry.username.trim()}@${entry.hostName.trim().toLowerCase()}:${entry.port <= 0 ? 22 : entry.port}';
+      final key = '${entry.username.trim()}@${KnownHostsService.normalizeHostPortKey(entry.hostName, entry.port)}';
       if (!existingMap.containsKey(key)) {
         final host = entry.toDraftHost(id: const Uuid().v4());
         await StorageService.addHost(host);

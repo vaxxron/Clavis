@@ -52,8 +52,11 @@ void main() {
   });
 
   group('QA Core - 3. SSH Core, Known Hosts & Quick Connect Subsystem', () {
-    final sampleFingerprint = Uint8List.fromList([0xAA, 0xBB, 0xCC, 0x11, 0x22, 0x33]);
-    const sampleHex = 'aa:bb:cc:11:22:33';
+    final sampleFingerprint = Uint8List.fromList([
+      0xAA, 0xBB, 0xCC, 0x11, 0x22, 0x33, 0x44, 0x55,
+      0x66, 0x77, 0x88, 0x99, 0x00, 0xDD, 0xEE, 0xFF,
+    ]);
+    const sampleHex = 'aa:bb:cc:11:22:33:44:55:66:77:88:99:00:dd:ee:ff';
 
     test('3.1 Fingerprint formatting produces colon-separated lowercase hex', () {
       expect(KnownHostsService.formatFingerprint(sampleFingerprint), equals(sampleHex));
@@ -157,8 +160,11 @@ void main() {
         'server.corp:22': 'ssh-ed25519 $sampleHex',
       });
 
-      final alteredFingerprint = Uint8List.fromList([0xDE, 0xAD, 0xBE, 0xEF]);
-      const alteredHex = 'de:ad:be:ef';
+      final alteredFingerprint = Uint8List.fromList([
+        0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x02, 0x03, 0x04,
+        0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C,
+      ]);
+      const alteredHex = 'de:ad:be:ef:01:02:03:04:05:06:07:08:09:0a:0b:0c';
 
       bool mismatchReported = false;
       final success = await KnownHostsService.verifyHostKey(
@@ -188,8 +194,11 @@ void main() {
         'server.corp:22': 'ssh-ed25519 $sampleHex',
       });
 
-      final newFingerprint = Uint8List.fromList([0x12, 0x34, 0x56, 0x78]);
-      const newHex = '12:34:56:78';
+      final newFingerprint = Uint8List.fromList([
+        0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0,
+        0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88,
+      ]);
+      const newHex = '12:34:56:78:9a:bc:de:f0:11:22:33:44:55:66:77:88';
 
       final success = await KnownHostsService.verifyHostKey(
         host: 'server.corp',

@@ -204,8 +204,15 @@ class TerminalThrottledBuffer {
   }
 
   void dispose() {
-    flush();
+    _cancelDrain();
+    _chunks.clear();
+    _head = 0;
+    _queued = 0;
     _tail = '';
+    if (_paused) {
+      _paused = false;
+      onBackpressure?.call(false);
+    }
   }
 }
 
@@ -312,7 +319,9 @@ class SshSession {
 
     try {
       List<SSHKeyPair>? identities;
-      final hasExplicitKey = host.privateKey != null && host.privateKey!.isNotEmpty;
+      final hasExplicitKey = host.authType == SshAuthType.privateKey &&
+          host.privateKey != null &&
+          host.privateKey!.isNotEmpty;
       if (hasExplicitKey) {
         try {
           identities = SSHKeyPair.fromPem(host.privateKey!, host.passphrase);
@@ -363,7 +372,8 @@ class SshSession {
               ? () => host.password!
               : null,
           onVerifyHostKey: (type, fingerprint) async {
-            return await KnownHostsService.verifyHostKey(
+            if (gen != _connectGeneration || _isDisconnecting) return false;
+            final trusted = await KnownHostsService.verifyHostKey(
               host: host.host,
               port: host.port,
               type: type,
@@ -372,6 +382,7 @@ class SshSession {
                 terminal.write('\x1b[90m[clavis]\x1b[0m ${_stripControl(msg)}\r\n');
               },
             );
+            return trusted && gen == _connectGeneration && !_isDisconnecting;
           },
           identities: identities,
         );
@@ -388,7 +399,9 @@ class SshSession {
       currentClient.done.then((_) {
         if (_client == currentClient) {
           final isEn = StorageService.currentLanguage == 'en';
-          disconnect(reason: isEn ? 'Server closed connection' : 'Сервер закрыл соединение');
+          final reason = isEn ? 'Server closed connection' : 'Сервер закрыл соединение';
+          if (_isConnecting) errorDetails ??= reason;
+          disconnect(reason: reason);
         }
       }).catchError((e) {
         if (_client == currentClient) {
@@ -400,6 +413,7 @@ class SshSession {
           } else if (errStr.contains('closed') || errStr.contains('reset')) {
             reason = isEn ? 'Connection reset by server' : 'Соединение сброшено сервером';
           }
+          if (_isConnecting) errorDetails ??= reason;
           disconnect(reason: reason);
         }
       });
@@ -462,18 +476,22 @@ class SshSession {
       // Terminal input to SSH
       terminal.onOutput = (data) {
         if (_shell == currentShell) {
-          currentShell.write(Uint8List.fromList(utf8.encode(data)));
+          try {
+            currentShell.write(Uint8List.fromList(utf8.encode(data)));
+          } catch (_) {}
         }
       };
 
       // Terminal resize sync
       terminal.onResize = (width, height, pixelWidth, pixelHeight) {
         if (_shell == currentShell) {
-          currentShell.resizeTerminal(width, height);
+          try {
+            currentShell.resizeTerminal(width, height);
+          } catch (_) {}
         }
       };
     } catch (e) {
-      _notifyState(SshSessionState.error);
+      if (gen != _connectGeneration || _isDisconnecting) return;
       final isEn = StorageService.currentLanguage == 'en';
       final errStr = e.toString().toLowerCase();
       String friendlyError = isEn ? 'Failed to connect to server' : 'Не удалось подключиться к серверу';
@@ -488,14 +506,14 @@ class SshSession {
         friendlyError = isEn ? 'Connection refused (port ${host.port} closed or unavailable)' : 'В подключении отказано (порт ${host.port} закрыт или недоступен)';
       } else if (errStr.contains('hostkey') || errStr.contains('fingerprint') || errStr.contains('отпечаток') || errStr.contains('отклонено')) {
         friendlyError = isEn ? 'Connection rejected: host key not verified' : 'Подключение отклонено: ключ сервера не подтверждён';
-      }
-      if (e is SSHAuthAbortError || errStr.contains('connection closed') ||
+      } else if (e is SSHAuthAbortError || errStr.contains('connection closed') ||
           errStr.contains('connection reset')) {
         friendlyError = isEn ? 'Connection interrupted' : 'Соединение прервано';
       }
       errorDetails = friendlyError;
+      _notifyState(SshSessionState.error);
       terminal.write('\r\n\x1b[31m[clavis ${isEn ? "error" : "ошибка"}]\x1b[0m $friendlyError\r\n');
-      disconnect();
+      disconnect(reason: friendlyError);
     } finally {
       _isConnecting = false;
     }
