@@ -54,6 +54,7 @@ jobs:
           $v = "${{ steps.ver.outputs.version }}"
           $outDir = (New-Item -ItemType Directory -Force -Path dist).FullName
           & ./installer/build_installer.ps1 -ForceRebuild -OutputDir $outDir -AppVersion $v
+          if ($LASTEXITCODE -ne 0) { throw "build_installer.ps1 failed with exit code $LASTEXITCODE" }
           $srcExe = Join-Path $outDir "ClavisSetup_v$v.exe"
           $dstExe = Join-Path $outDir "Clavis_SetupWindows_v$v.exe"
           if (-not (Test-Path $srcExe)) { throw "Missing $srcExe" }
