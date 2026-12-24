@@ -17,7 +17,7 @@
 
   <p>
     <a href="https://clavis.vaxore.ru"><img src="github/assets/download-ru.svg" alt="Скачать Clavis" width="196" height="44"></a><br>
-    <sub>v1.2.1 &nbsp;·&nbsp; Windows 10 / 11 (x64 · EXE и ZIP) &nbsp;·&nbsp; Linux (x64 · DEB и TAR.GZ) &nbsp;·&nbsp; <a href="https://github.com/vaxxron/Clavis/releases/latest">GitHub Releases</a></sub>
+    <sub>v1.2.2 &nbsp;·&nbsp; Windows 10 / 11 (x64 · EXE и ZIP) &nbsp;·&nbsp; Linux (x64 · DEB и TAR.GZ) &nbsp;·&nbsp; <a href="https://github.com/vaxxron/Clavis/releases/latest">GitHub Releases</a></sub>
   </p>
 
   <img src="github/assets/3dinterface.png" alt="Главное окно Clavis со списком серверов и кнопкой нового подключения" width="88%">
@@ -30,10 +30,10 @@
 
 Откройте [последний релиз](https://github.com/vaxxron/Clavis/releases/latest) и выберите файл в разделе **Assets**.
 
-- **Windows (установщик)** — запустите `Clavis_SetupWindows_v1.2.1.exe` и следуйте инструкциям.
-- **Windows (без установки)** — полностью распакуйте `Clavis_v1.2.1_portable.zip` и запустите `clavis.exe` из этой папки.
-- **Linux (Debian / Ubuntu)** — установите `Clavis_SetupLinux_v1.2.1_amd64.deb` (`sudo apt install ./Clavis_SetupLinux_v1.2.1_amd64.deb`).
-- **Linux (архив)** — распакуйте `Clavis_v1.2.1_linux_x64.tar.gz` и запустите `./run.sh` (или `./install.sh`).
+- **Windows (установщик)** — запустите `Clavis_SetupWindows_v1.2.2.exe` и следуйте инструкциям.
+- **Windows (без установки)** — полностью распакуйте `Clavis_v1.2.2_portable.zip` и запустите `clavis.exe` из этой папки.
+- **Linux (Debian / Ubuntu)** — установите `Clavis_SetupLinux_v1.2.2_amd64.deb` (`sudo apt install ./Clavis_SetupLinux_v1.2.2_amd64.deb`).
+- **Linux (архив)** — распакуйте `Clavis_v1.2.2_linux_x64.tar.gz` и запустите `./run.sh` (или `./install.sh`).
 
 После первоначальной настройки нажмите <kbd>Ctrl</kbd> + <kbd>N</kbd>, чтобы добавить сервер.
 

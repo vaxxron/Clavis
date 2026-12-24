@@ -17,7 +17,7 @@
 
   <p>
     <a href="https://clavis.vaxore.ru"><img src="assets/download-en.svg" alt="Download Clavis" width="212" height="44"></a><br>
-    <sub>v1.2.1 &nbsp;·&nbsp; Windows 10 / 11 (x64 · EXE &amp; ZIP) &nbsp;·&nbsp; Linux (x64 · DEB &amp; TAR.GZ) &nbsp;·&nbsp; <a href="https://github.com/vaxxron/Clavis/releases/latest">GitHub Releases</a></sub>
+    <sub>v1.2.2 &nbsp;·&nbsp; Windows 10 / 11 (x64 · EXE &amp; ZIP) &nbsp;·&nbsp; Linux (x64 · DEB &amp; TAR.GZ) &nbsp;·&nbsp; <a href="https://github.com/vaxxron/Clavis/releases/latest">GitHub Releases</a></sub>
   </p>
 
   <img src="assets/3dinterface.png" alt="Clavis home screen with recent servers and the New connection button" width="88%">
@@ -30,10 +30,10 @@ Use **Clavis** to open SSH sessions in tabs, transfer files over SFTP, and manag
 
 Open the [latest release](https://github.com/vaxxron/Clavis/releases/latest) and choose a file under **Assets**.
 
-- **Windows (installer)** — run `Clavis_SetupWindows_v1.2.1.exe` and follow the prompts.
-- **Windows (portable)** — extract the entire `Clavis_v1.2.1_portable.zip` archive and run `clavis.exe` from that folder.
-- **Linux (Debian / Ubuntu)** — install `Clavis_SetupLinux_v1.2.1_amd64.deb` (`sudo apt install ./Clavis_SetupLinux_v1.2.1_amd64.deb`).
-- **Linux (archive)** — extract `Clavis_v1.2.1_linux_x64.tar.gz` and run `./run.sh` (or `./install.sh`).
+- **Windows (installer)** — run `Clavis_SetupWindows_v1.2.2.exe` and follow the prompts.
+- **Windows (portable)** — extract the entire `Clavis_v1.2.2_portable.zip` archive and run `clavis.exe` from that folder.
+- **Linux (Debian / Ubuntu)** — install `Clavis_SetupLinux_v1.2.2_amd64.deb` (`sudo apt install ./Clavis_SetupLinux_v1.2.2_amd64.deb`).
+- **Linux (archive)** — extract `Clavis_v1.2.2_linux_x64.tar.gz` and run `./run.sh` (or `./install.sh`).
 
 After setup, press <kbd>Ctrl</kbd> + <kbd>N</kbd> to add a server.
 
